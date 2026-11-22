@@ -55,10 +55,10 @@ const DEFAULT_PLATFORM: NavLink[] = [
 ];
 
 const DEFAULT_COMPANY: NavLink[] = [
+  { label: 'Сурталчилгаа байршуулах', href: '/advertise'           },
   { label: 'Бидний тухай',              href: '/about'               },
   { label: 'Холбоо барих',             href: '/contact'             },
   { label: 'Багш болох',               href: '/become-instructor'   },
-  { label: 'Сурталчилгаа байршуулах', href: '/advertise'           },
   { label: 'Нууцлалын бодлого',        href: '/privacy'             },
   { label: 'Үйлчилгээний нөхцөл',     href: '/terms'               },
 ];
@@ -113,18 +113,6 @@ export default async function Footer() {
             </p>
           </div>
 
-          {/* Platform — dynamic from admin/footer */}
-          <nav aria-label="Платформ хэсгүүд">
-            <p style={headStyle}>Платформ</p>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {platformLinks.map((l) => (
-                <Link key={l.href} href={lp(l.href)} style={linkStyle}>
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </nav>
-
           {/* Company — dynamic from admin/footer */}
           <nav aria-label="Компанийн мэдээлэл">
             <p style={headStyle}>Компани</p>
@@ -137,6 +125,18 @@ export default async function Footer() {
                     ? { ...linkStyle, color: '#00B5AD', fontWeight: 600 }
                     : linkStyle}
                 >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
+
+          {/* Platform — dynamic from admin/footer */}
+          <nav aria-label="Платформ хэсгүүд">
+            <p style={headStyle}>Платформ</p>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {platformLinks.map((l) => (
+                <Link key={l.href} href={lp(l.href)} style={linkStyle}>
                   {l.label}
                 </Link>
               ))}

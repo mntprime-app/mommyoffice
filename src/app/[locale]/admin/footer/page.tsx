@@ -130,10 +130,10 @@ const DEFAULT_PLATFORM = [
   { label: 'Дэлгүүр',      href: '/shop'     },
 ];
 const DEFAULT_COMPANY = [
+  { label: 'Сурталчилгаа байршуулах', href: '/advertise'         },
   { label: 'Бидний тухай',              href: '/about'             },
   { label: 'Холбоо барих',             href: '/contact'           },
   { label: 'Багш болох',               href: '/become-instructor' },
-  { label: 'Сурталчилгаа байршуулах', href: '/advertise'         },
   { label: 'Нууцлалын бодлого',        href: '/privacy'           },
   { label: 'Үйлчилгээний нөхцөл',     href: '/terms'             },
 ];
