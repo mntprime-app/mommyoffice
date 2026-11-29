@@ -31,8 +31,8 @@ async function sendWelcomeEmail(
 
   const htmlContent = `<!DOCTYPE html>
 <html lang="mn">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
-<body style="margin:0;padding:0;background:#0d0d0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,700;0,800&display=swap" rel="stylesheet"/></head>
+<body style="margin:0;padding:0;background:#0d0d0d;font-family:'Noto Sans',Arial,Tahoma,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d0d;padding:40px 16px;">
 <tr><td align="center">
 <table width="520" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;width:100%;">
