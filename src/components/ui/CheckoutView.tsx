@@ -175,13 +175,13 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
 
   // ── STEP: FORM ──────────────────────────────────────────────────────────────
   if (step === 'form') return (
-    <div className="mo-checkout-wrap" style={{ maxWidth: '920px', margin: '0 auto', padding: '3rem 2rem' }}>
+    <div className="mo-checkout-wrap" style={{ maxWidth: '920px', margin: '0 auto', padding: '3rem 2rem', boxSizing: 'border-box' }}>
       <Link href={`/${locale}/courses/${course.slug}`} style={{ fontSize: '13px', color: '#666', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', marginBottom: '2rem' }}>
         ← Буцах
       </Link>
       <h1 style={{ fontSize: '26px', fontWeight: 800, color: '#e5e5e5', margin: '0 0 2rem' }}>🛒 Захиалга өгөх</h1>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '2.5rem', alignItems: 'flex-start' }}>
+      <div className="mo-checkout-grid">
         {/* Guest form */}
         <div>
           <div style={{ background: '#1a1a1a', border: '1px solid #222', borderRadius: '14px', padding: '28px' }}>
@@ -264,9 +264,11 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+        .mo-checkout-grid { display: grid; grid-template-columns: 1fr 320px; gap: 2.5rem; align-items: flex-start; }
         input:focus { border-color: #00B5AD !important; box-shadow: 0 0 0 3px rgba(0,181,173,0.15); }
         @media (max-width: 700px) {
-          div[style*="grid-template-columns: 1fr 320px"] { grid-template-columns: 1fr !important; }
+          .mo-checkout-wrap { padding: 1.5rem 1rem !important; box-sizing: border-box; }
+          .mo-checkout-grid { grid-template-columns: 1fr !important; gap: 1.5rem !important; }
         }
       `}</style>
     </div>

@@ -42,7 +42,7 @@ export default async function CheckoutPage({
   if (!course) notFound();
 
   return (
-    <div style={{ background: '#111', minHeight: '100vh' }}>
+    <div style={{ background: '#111', minHeight: '100vh', overflowX: 'hidden' }}>
       <CheckoutView locale={locale} course={course} />
     </div>
   );
