@@ -517,9 +517,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         @media (min-width: 768px) {
           .mo-row-wrap::after { display: none; }
         }
-        /* ── Home page course cards — 45vw on mobile ── */
+        /* ── Home page course cards — 60vw on mobile, enough room for price row content ── */
         @media (max-width: 767px) {
-          .mo-home-course-card { width: calc(45vw) !important; min-width: 140px !important; }
+          .mo-home-course-card { width: 60vw !important; min-width: 200px !important; max-width: 260px !important; }
           .mo-home-course-thumb { width: 100% !important; height: auto !important; aspect-ratio: 16/9; }
         }
         /* ── Carousel snap + pagination dots ── */

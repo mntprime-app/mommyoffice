@@ -247,8 +247,12 @@ export default async function CoursesPage({
                         )}
                         {course.category && (
                           <span className="mo-card-cat-text" style={{
-                            fontSize: '10px', fontWeight: 600, color: '#6b7280',
-                            textTransform: 'uppercase', letterSpacing: '0.5px',
+                            fontSize: '10px', fontWeight: 800, color: '#00B5AD',
+                            textTransform: 'uppercase', letterSpacing: '0.8px',
+                            background: 'rgba(0,181,173,0.12)',
+                            border: '1px solid rgba(0,181,173,0.35)',
+                            borderRadius: '4px', padding: '2px 8px',
+                            whiteSpace: 'nowrap', lineHeight: 1.5,
                           }}>
                             {String(course.category)}
                           </span>
