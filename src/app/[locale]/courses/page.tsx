@@ -190,73 +190,42 @@ export default async function CoursesPage({
                     }}>
                       {String(course.category || '')}
                     </span>
-                    {/* Status badge — top-right overlay (desktop); hidden on mobile, shown in card body instead */}
-                    {isComingSoon ? (
-                      <span className="mo-card-status-overlay" style={{
-                        position: 'absolute', top: '10px', right: '10px',
-                        background: '#e53e3e', color: '#fff',
-                        fontSize: '9px', fontWeight: 800,
-                        padding: '3px 8px', borderRadius: '3px',
-                        textTransform: 'uppercase', letterSpacing: '0.5px',
-                        whiteSpace: 'nowrap',
-                      }}>ТУН УДАХГҮЙ</span>
-                    ) : isBestseller && (
-                      <span className="mo-card-status-overlay" style={{
-                        position: 'absolute', top: '10px', right: '10px',
-                        background: '#f59e0b', color: '#000',
-                        fontSize: '9px', fontWeight: 800,
-                        padding: '3px 7px', borderRadius: '3px',
-                        textTransform: 'uppercase', letterSpacing: '0.5px',
-                        whiteSpace: 'nowrap',
-                      }}>ШИЛДЭГ</span>
-                    )}
-                    {/* Discount badge — never shown on coming-soon */}
-                    {discountPct > 0 && (
+                    {/* Status badge — Netflix-style: centered pill at bottom edge of thumbnail (shown on all screen sizes) */}
+                    {(isComingSoon || isBestseller) && (
                       <span style={{
-                        position: 'absolute', bottom: '10px', left: '10px',
-                        background: '#e53e3e', color: '#fff',
-                        fontSize: '10px', fontWeight: 700,
-                        padding: '3px 8px', borderRadius: '3px',
-                      }}>{discountPct}% OFF</span>
+                        position: 'absolute', bottom: '8px',
+                        left: '50%', transform: 'translateX(-50%)',
+                        background: isComingSoon ? 'rgba(229,62,62,0.95)' : 'rgba(245,158,11,0.95)',
+                        color: isComingSoon ? '#fff' : '#000',
+                        fontSize: '9px', fontWeight: 800,
+                        padding: '3px 12px', borderRadius: '20px',
+                        textTransform: 'uppercase', letterSpacing: '0.8px',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 2px 10px rgba(0,0,0,0.5)',
+                      }}>
+                        {isComingSoon ? 'ТУН УДАХГҮЙ' : 'ШИЛДЭГ'}
+                      </span>
                     )}
+                    {/* Discount badge removed from thumbnail — shown in card body price row instead */}
                   </div>
 
                   {/* Info */}
                   <div style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    {/* Meta row — mobile only: status pill + category (desktop uses thumbnail overlays) */}
-                    {(isComingSoon || isBestseller || course.category) && (
+                    {/* Category pill — mobile only (thumbnail overlay handles desktop) */}
+                    {course.category && (
                       <div className="mo-card-meta-row" style={{
-                        display: 'none', flexDirection: 'row', alignItems: 'center',
-                        gap: '5px', marginBottom: '5px', flexWrap: 'wrap',
+                        display: 'none', marginBottom: '5px',
                       }}>
-                        {isComingSoon && (
-                          <span style={{
-                            fontSize: '9px', fontWeight: 800, color: '#fff',
-                            background: '#e53e3e', padding: '2px 6px',
-                            borderRadius: '3px', textTransform: 'uppercase',
-                            letterSpacing: '0.5px', whiteSpace: 'nowrap',
-                          }}>ТУН УДАХГҮЙ</span>
-                        )}
-                        {!isComingSoon && isBestseller && (
-                          <span style={{
-                            fontSize: '9px', fontWeight: 800, color: '#000',
-                            background: '#f59e0b', padding: '2px 6px',
-                            borderRadius: '3px', textTransform: 'uppercase',
-                            letterSpacing: '0.5px', whiteSpace: 'nowrap',
-                          }}>ШИЛДЭГ</span>
-                        )}
-                        {course.category && (
-                          <span className="mo-card-cat-text" style={{
-                            fontSize: '10px', fontWeight: 800, color: '#00B5AD',
-                            textTransform: 'uppercase', letterSpacing: '0.8px',
-                            background: 'rgba(0,181,173,0.12)',
-                            border: '1px solid rgba(0,181,173,0.35)',
-                            borderRadius: '4px', padding: '2px 8px',
-                            whiteSpace: 'nowrap', lineHeight: 1.5,
-                          }}>
-                            {String(course.category)}
-                          </span>
-                        )}
+                        <span className="mo-card-cat-text" style={{
+                          fontSize: '10px', fontWeight: 800, color: '#00B5AD',
+                          textTransform: 'uppercase', letterSpacing: '0.8px',
+                          background: 'rgba(0,181,173,0.12)',
+                          border: '1px solid rgba(0,181,173,0.35)',
+                          borderRadius: '4px', padding: '2px 8px',
+                          whiteSpace: 'nowrap', lineHeight: 1.5,
+                        }}>
+                          {String(course.category)}
+                        </span>
                       </div>
                     )}
                     {/* Title — fixed 2-line height so rating row is always at same position */}
@@ -289,14 +258,21 @@ export default async function CoursesPage({
                         </span>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '0.6rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: 'auto', paddingTop: '0.6rem', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 800, fontSize: '15px', color: price === 0 ? '#10b981' : '#fff' }}>
                           {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
                         </span>
                         {originalPrice > 0 && originalPrice > price && (
-                          <span style={{ fontSize: '12px', color: '#555', textDecoration: 'line-through' }}>
+                          <span style={{ fontSize: '11px', color: '#555', textDecoration: 'line-through' }}>
                             {originalPrice.toLocaleString()}₮
                           </span>
+                        )}
+                        {discountPct > 0 && (
+                          <span style={{
+                            fontSize: '10px', fontWeight: 700,
+                            background: '#e53e3e', color: '#fff',
+                            padding: '1px 5px', borderRadius: '3px', flexShrink: 0,
+                          }}>-{discountPct}%</span>
                         )}
                         <span style={{
                           marginLeft: 'auto',
