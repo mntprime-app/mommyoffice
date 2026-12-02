@@ -185,17 +185,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         ? <img src={String(c.cover_image_url)} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>{String(c.emoji || '📚')}</span>
                       }
-                      {/* Status badge — Netflix-style: centered pill at bottom edge of thumbnail */}
+                      {/* Status badge — Netflix-style: compact rectangular tag flush at bottom edge */}
                       {isComingSoon && (
                         <span style={{
-                          position: 'absolute', bottom: '8px',
+                          position: 'absolute', bottom: 0,
                           left: '50%', transform: 'translateX(-50%)',
-                          background: 'rgba(229,62,62,0.95)', color: '#fff',
+                          background: '#e53e3e', color: '#fff',
                           fontSize: '9px', fontWeight: 800,
-                          padding: '3px 12px', borderRadius: '20px',
+                          padding: '4px 12px', borderRadius: '4px 4px 0 0',
                           textTransform: 'uppercase', letterSpacing: '0.8px',
                           whiteSpace: 'nowrap',
-                          boxShadow: '0 2px 10px rgba(0,0,0,0.5)',
                         }}>ТУН УДАХГҮЙ</span>
                       )}
                     </div>

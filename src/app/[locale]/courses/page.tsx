@@ -190,18 +190,17 @@ export default async function CoursesPage({
                     }}>
                       {String(course.category || '')}
                     </span>
-                    {/* Status badge — Netflix-style: centered pill at bottom edge of thumbnail (shown on all screen sizes) */}
+                    {/* Status badge — Netflix-style: compact rectangular tag flush at bottom edge */}
                     {(isComingSoon || isBestseller) && (
                       <span style={{
-                        position: 'absolute', bottom: '8px',
+                        position: 'absolute', bottom: 0,
                         left: '50%', transform: 'translateX(-50%)',
-                        background: isComingSoon ? 'rgba(229,62,62,0.95)' : 'rgba(245,158,11,0.95)',
+                        background: isComingSoon ? '#e53e3e' : '#f59e0b',
                         color: isComingSoon ? '#fff' : '#000',
                         fontSize: '9px', fontWeight: 800,
-                        padding: '3px 12px', borderRadius: '20px',
+                        padding: '4px 12px', borderRadius: '4px 4px 0 0',
                         textTransform: 'uppercase', letterSpacing: '0.8px',
                         whiteSpace: 'nowrap',
-                        boxShadow: '0 2px 10px rgba(0,0,0,0.5)',
                       }}>
                         {isComingSoon ? 'ТУН УДАХГҮЙ' : 'ШИЛДЭГ'}
                       </span>
@@ -271,7 +270,7 @@ export default async function CoursesPage({
                           <span style={{
                             fontSize: '10px', fontWeight: 700,
                             background: '#e53e3e', color: '#fff',
-                            padding: '1px 5px', borderRadius: '3px', flexShrink: 0,
+                            padding: '1px 5px', borderRadius: '4px', flexShrink: 0,
                           }}>-{discountPct}%</span>
                         )}
                         <span style={{
