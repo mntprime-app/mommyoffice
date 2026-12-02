@@ -101,8 +101,14 @@ function clientSlugify(title: string): string {
 
 // ─── rows ─────────────────────────────────────────────────────────────────────
 
-const GENRE_LABELS = [
-  'Бүгд', 'Амжилтын эзэд', 'Бизнес & Санхүү', 'Эрүүл мэнд & Гоо сайхан',
+// Master genre list — pills are dynamically filtered to only show categories
+// that have at least one published video (rule: hide empty categories)
+const ALL_GENRE_LABELS = [
+  'Бүгд',
+  // Редакцын онцлох булангууд
+  'Амжилтын эзэд', 'Zero to HERO', 'Хүслийн жагсаалт', 'HerSKILL', 'HerMONEY', 'HerLIFE',
+  // Topic categories
+  'Бизнес & Санхүү', 'Эрүүл мэнд & Гоо сайхан',
   'Хүүхдийн хүмүүжил & Гэр бүл', 'Хувийн хөгжил & Карьер',
   'Гэрийн менежмент & Лайфстайл',
 ];
@@ -113,14 +119,21 @@ type Row = {
   sort: (a: AnyVideo, b: AnyVideo) => number;
 };
 const ROWS: Row[] = [
-  { key:'new',     emoji:'🔥', label:'Шинээр нэмэгдсэн',                         filter:(v)=>(v as Record<string,unknown>).placement !== 'hero',                                           sort:(a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime() },
-  { key:'top',     emoji:'⭐', label:'Санал болгох',                              filter:(v)=>(v as Record<string,unknown>).placement === 'trending',                                           sort:(a,b)=>b.view_count-a.view_count },
-  { key:'ezed',    emoji:'🏆', label:'Амжилтын эзэд',              gold:true,    filter:(v)=>v.category==='Амжилтын эзэд',                 sort:(a,b)=>b.view_count-a.view_count },
-  { key:'money',   emoji:'💰', label:'MoneyCorner — Бизнес & Санхүү', gold:true, filter:(v)=>v.category==='Бизнес & Санхүү',               sort:(a,b)=>b.view_count-a.view_count },
-  { key:'health', emoji:'💆‍♀️', label:'Эрүүл мэнд & Гоо сайхан',                filter:(v)=>v.category==='Эрүүл мэнд & Гоо сайхан',    sort:(a,b)=>b.view_count-a.view_count },
-  { key:'family', emoji:'👨‍👩‍👧', label:'Хүүхдийн хүмүүжил & Гэр бүл',          filter:(v)=>v.category==='Хүүхдийн хүмүүжил & Гэр бүл',sort:(a,b)=>b.view_count-a.view_count },
-  { key:'growth', emoji:'🚀', label:'Хувийн хөгжил & Карьер',                   filter:(v)=>v.category==='Хувийн хөгжил & Карьер',      sort:(a,b)=>b.view_count-a.view_count },
-  { key:'home',   emoji:'🏠', label:'Гэрийн менежмент & Лайфстайл',             filter:(v)=>v.category==='Гэрийн менежмент & Лайфстайл',sort:(a,b)=>b.view_count-a.view_count },
+  { key:'new',      emoji:'🔥', label:'Шинээр нэмэгдсэн',                          filter:(v)=>(v as Record<string,unknown>).placement !== 'hero',           sort:(a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime() },
+  { key:'top',      emoji:'⭐', label:'Санал болгох',                               filter:(v)=>(v as Record<string,unknown>).placement === 'trending',        sort:(a,b)=>b.view_count-a.view_count },
+  // Редакцын онцлох булангууд — only rendered when published videos exist in category
+  { key:'ezed',     emoji:'🏆', label:'Амжилтын эзэд',   gold:true,                filter:(v)=>v.category==='Амжилтын эзэд',                                  sort:(a,b)=>b.view_count-a.view_count },
+  { key:'zerohero', emoji:'⚡', label:'Zero to HERO',     gold:true,                filter:(v)=>v.category==='Zero to HERO',                                   sort:(a,b)=>b.view_count-a.view_count },
+  { key:'wishlist', emoji:'✨', label:'Хүслийн жагсаалт', gold:true,               filter:(v)=>v.category==='Хүслийн жагсаалт',                               sort:(a,b)=>b.view_count-a.view_count },
+  { key:'herskill', emoji:'💡', label:'HerSKILL',          gold:true,               filter:(v)=>v.category==='HerSKILL',                                       sort:(a,b)=>b.view_count-a.view_count },
+  { key:'hermoney', emoji:'💸', label:'HerMONEY',          gold:true,               filter:(v)=>v.category==='HerMONEY',                                       sort:(a,b)=>b.view_count-a.view_count },
+  { key:'herlife',  emoji:'🌸', label:'HerLIFE',           gold:true,               filter:(v)=>v.category==='HerLIFE',                                        sort:(a,b)=>b.view_count-a.view_count },
+  // Topic categories
+  { key:'money',   emoji:'💰', label:'MoneyCorner — Бизнес & Санхүү', gold:true,   filter:(v)=>v.category==='Бизнес & Санхүү',                                sort:(a,b)=>b.view_count-a.view_count },
+  { key:'health',  emoji:'💆‍♀️', label:'Эрүүл мэнд & Гоо сайхан',                 filter:(v)=>v.category==='Эрүүл мэнд & Гоо сайхан',                       sort:(a,b)=>b.view_count-a.view_count },
+  { key:'family',  emoji:'👨‍👩‍👧', label:'Хүүхдийн хүмүүжил & Гэр бүл',           filter:(v)=>v.category==='Хүүхдийн хүмүүжил & Гэр бүл',                   sort:(a,b)=>b.view_count-a.view_count },
+  { key:'growth',  emoji:'🚀', label:'Хувийн хөгжил & Карьер',                    filter:(v)=>v.category==='Хувийн хөгжил & Карьер',                         sort:(a,b)=>b.view_count-a.view_count },
+  { key:'home',    emoji:'🏠', label:'Гэрийн менежмент & Лайфстайл',              filter:(v)=>v.category==='Гэрийн менежмент & Лайфстайл',                   sort:(a,b)=>b.view_count-a.view_count },
 ];
 
 const MOVIE_PLACEHOLDERS = [
@@ -163,6 +176,10 @@ export default function VideosClient({ videos, locale }: { videos: Video[]; loca
 
   const displayVideos: AnyVideo[] = videos.length > 0 ? videos : PH;
   const filtered = genre === 'Бүгд' ? displayVideos : displayVideos.filter(v => v.category === genre);
+  // Dynamic genre pills: only show 'Бүгд' + categories that have ≥1 published video
+  const activeGenres = ALL_GENRE_LABELS.filter(g =>
+    g === 'Бүгд' || displayVideos.some(v => v.category === g)
+  );
   const hero = displayVideos.find(v => (v as Record<string,unknown>).placement === 'hero')
     ?? displayVideos.find(v => v.is_featured)
     ?? displayVideos[0]
@@ -507,7 +524,7 @@ export default function VideosClient({ videos, locale }: { videos: Video[]; loca
       {/* ══ GENRE PILLS ═══════════════════════════════════════════════════════ */}
       <div style={{ borderBottom:'1px solid #1f1f1f', position:'relative', zIndex:3 }}>
         <div style={{ maxWidth:'1400px', margin:'0 auto', padding:'1.25rem 2rem', display:'flex', gap:'8px', overflowX:'auto', scrollbarWidth:'none' }}>
-          {GENRE_LABELS.map(g => (
+          {activeGenres.map(g => (
             <button key={g} onClick={() => setGenre(g)} style={{ flexShrink:0, padding:'7px 18px', borderRadius:'20px', fontSize:'13px', fontWeight:500, cursor:'pointer', border:'1px solid', transition:'all 0.15s', background: genre===g ? 'rgba(0,181,173,0.15)' : '#1a1a1a', color: genre===g ? '#00B5AD' : '#9ca3af', borderColor: genre===g ? 'rgba(0,181,173,0.4)' : '#2a2a2a' }}>{g}</button>
           ))}
         </div>
