@@ -190,9 +190,9 @@ export default async function CoursesPage({
                     }}>
                       {String(course.category || '')}
                     </span>
-                    {/* Coming Soon badge — top-right, replaces Bestseller */}
+                    {/* Status badge — top-right overlay (desktop); hidden on mobile, shown in card body instead */}
                     {isComingSoon ? (
-                      <span style={{
+                      <span className="mo-card-status-overlay" style={{
                         position: 'absolute', top: '10px', right: '10px',
                         background: '#e53e3e', color: '#fff',
                         fontSize: '9px', fontWeight: 800,
@@ -201,7 +201,7 @@ export default async function CoursesPage({
                         whiteSpace: 'nowrap',
                       }}>ТУН УДАХГҮЙ</span>
                     ) : isBestseller && (
-                      <span style={{
+                      <span className="mo-card-status-overlay" style={{
                         position: 'absolute', top: '10px', right: '10px',
                         background: '#f59e0b', color: '#000',
                         fontSize: '9px', fontWeight: 800,
@@ -223,15 +223,37 @@ export default async function CoursesPage({
 
                   {/* Info */}
                   <div style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    {/* Category text — mobile only (desktop thumbnail overlay handles it) */}
-                    {course.category && (
-                      <span className="mo-card-cat-text" style={{
-                        fontSize: '10px', fontWeight: 700, color: '#6b7280',
-                        textTransform: 'uppercase', letterSpacing: '0.6px',
-                        marginBottom: '4px', display: 'none',
+                    {/* Meta row — mobile only: status pill + category (desktop uses thumbnail overlays) */}
+                    {(isComingSoon || isBestseller || course.category) && (
+                      <div className="mo-card-meta-row" style={{
+                        display: 'none', flexDirection: 'row', alignItems: 'center',
+                        gap: '5px', marginBottom: '5px', flexWrap: 'wrap',
                       }}>
-                        {String(course.category)}
-                      </span>
+                        {isComingSoon && (
+                          <span style={{
+                            fontSize: '9px', fontWeight: 800, color: '#fff',
+                            background: '#e53e3e', padding: '2px 6px',
+                            borderRadius: '3px', textTransform: 'uppercase',
+                            letterSpacing: '0.5px', whiteSpace: 'nowrap',
+                          }}>ТУН УДАХГҮЙ</span>
+                        )}
+                        {!isComingSoon && isBestseller && (
+                          <span style={{
+                            fontSize: '9px', fontWeight: 800, color: '#000',
+                            background: '#f59e0b', padding: '2px 6px',
+                            borderRadius: '3px', textTransform: 'uppercase',
+                            letterSpacing: '0.5px', whiteSpace: 'nowrap',
+                          }}>ШИЛДЭГ</span>
+                        )}
+                        {course.category && (
+                          <span className="mo-card-cat-text" style={{
+                            fontSize: '10px', fontWeight: 600, color: '#6b7280',
+                            textTransform: 'uppercase', letterSpacing: '0.5px',
+                          }}>
+                            {String(course.category)}
+                          </span>
+                        )}
+                      </div>
                     )}
                     {/* Title — fixed 2-line height so rating row is always at same position */}
                     <h3 style={{
@@ -312,10 +334,11 @@ export default async function CoursesPage({
           .mo-card-grid article h3 { font-size: 12px !important; }
           .mo-card-grid article div[style*="175px"] { height: 120px !important; }
         }
-        /* Mobile: hide category thumbnail overlay — show category as text in card body instead */
+        /* Mobile: clean thumbnails — all overlays hidden, metadata shown in card body (Udemy pattern) */
         @media (max-width: 767px) {
           .mo-card-cat-badge { display: none !important; }
-          .mo-card-cat-text { display: block !important; }
+          .mo-card-status-overlay { display: none !important; }
+          .mo-card-meta-row { display: flex !important; }
         }
         .netflix-card { transition: transform 0.18s; }
         .netflix-card:hover { transform: translateY(-3px); }
