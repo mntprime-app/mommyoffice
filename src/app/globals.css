@@ -93,6 +93,11 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 960px) {
   .course-two-col {
     flex-direction: column;
+    align-items: stretch; /* override flex-start so left column fills full width */
+  }
+  /* Left column: force full width on mobile so HeroMedia resolves width correctly */
+  .course-two-col > div:first-child {
+    width: 100% !important;
   }
   .course-sidebar {
     position: static !important;
@@ -102,6 +107,8 @@ h1, h2, h3, h4, h5, h6 {
   }
   /* Sticky bar handles checkout on mobile — hide sidebar CTAs to avoid duplicates */
   .mo-course-sidebar-ctas { display: none !important; }
+  /* Coming-soon sidebar card body hidden on mobile — sticky bar handles the state */
+  .mo-coming-soon-sidebar-body { display: none !important; }
 }
 
 /* ═══════════════════════════════════════════════════════

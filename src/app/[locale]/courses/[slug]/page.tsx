@@ -547,29 +547,30 @@ export default async function CourseDetailPage({
             {isComingSoon ? (
               /* ── COMING SOON SIDEBAR CARD ── */
               <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.4)', textAlign: 'center' }}>
-                {/* Large badge */}
-                <div style={{ marginBottom: '1rem' }}>
-                  <span style={{ display: 'inline-block', background: '#e53e3e', color: '#fff', fontSize: '11px', fontWeight: 800, padding: '5px 14px', borderRadius: '4px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
-                    ТУН УДАХГҮЙ
-                  </span>
+                {/* Badge + copy + CTA — hidden on mobile (sticky bar handles it) */}
+                <div className="mo-coming-soon-sidebar-body">
+                  <div style={{ marginBottom: '1rem' }}>
+                    <span style={{ display: 'inline-block', background: '#e53e3e', color: '#fff', fontSize: '11px', fontWeight: 800, padding: '5px 14px', borderRadius: '4px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+                      ТУН УДАХГҮЙ
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '15px', fontWeight: 700, color: '#e5e5e5', margin: '0 0 6px' }}>
+                    Удахгүй нэмэгдэх болно
+                  </p>
+                  <p style={{ fontSize: '13px', color: '#888', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
+                    Энэхүү сургалт танд тун удахгүй хүрэх болно.
+                  </p>
+                  <Link href={`/${locale}/courses`} style={{
+                    display: 'block', background: '#374151', color: '#d1d5db',
+                    padding: '14px', borderRadius: '10px',
+                    fontWeight: 700, textDecoration: 'none', fontSize: '15px',
+                    textAlign: 'center', border: '1px solid #4b5563',
+                    marginBottom: '1rem',
+                  }}>
+                    ← Бүх сургалтууд харах
+                  </Link>
                 </div>
-                {/* Copy */}
-                <p style={{ fontSize: '15px', fontWeight: 700, color: '#e5e5e5', margin: '0 0 6px' }}>
-                  Удахгүй нэмэгдэх болно
-                </p>
-                <p style={{ fontSize: '13px', color: '#888', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
-                  Энэхүү сургалт танд тун удахгүй хүрэх болно.
-                </p>
-                {/* Notify CTA — links to courses list; not a purchase */}
-                <Link href={`/${locale}/courses`} style={{
-                  display: 'block', background: '#374151', color: '#d1d5db',
-                  padding: '14px', borderRadius: '10px',
-                  fontWeight: 700, textDecoration: 'none', fontSize: '15px',
-                  textAlign: 'center', border: '1px solid #4b5563',
-                  marginBottom: '1rem',
-                }}>
-                  ← Бүх сургалтууд харах
-                </Link>
+                {/* ShareButton always visible */}
                 <ShareButton
                   url={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com'}/${locale}/courses/${slug}`}
                   title={title}
