@@ -166,11 +166,11 @@ export default async function CoursesPage({
                   background: '#1a1a1a', border: '1px solid #2a2a2a',
                   width: '100%', display: 'flex', flexDirection: 'column',
                 }}>
-                  {/* Thumbnail */}
+                  {/* Thumbnail — 16:9 aspect ratio matches image proportions on all screen sizes */}
                   <div style={{
-                    height: '175px', background: grad,
+                    width: '100%', aspectRatio: '16/9', background: grad,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '3.5rem', position: 'relative', overflow: 'hidden',
+                    fontSize: '3.5rem', position: 'relative', overflow: 'hidden', flexShrink: 0,
                   }}>
                     {course.cover_image_url ? (
                       <img src={String(course.cover_image_url)} alt={title}
@@ -311,7 +311,6 @@ export default async function CoursesPage({
         /* Tighten card text on small cards */
         @media (max-width: 767px) {
           .mo-card-grid article h3 { font-size: 12px !important; }
-          .mo-card-grid article div[style*="175px"] { height: 120px !important; }
         }
         /* Mobile: clean thumbnails — all overlays hidden, metadata shown in card body (Udemy pattern) */
         @media (max-width: 767px) {
