@@ -779,12 +779,12 @@ export default async function CourseDetailPage({
             </div>
             {price !== 0 && <AddToCartButton locale={locale} slug={slug} compact />}
             <Link href={`/${locale}/checkout/${slug}`} style={{
-              flex: 1, display: 'block', textAlign: 'center',
+              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: '#00B5AD', color: '#fff',
-              padding: '13px 16px', borderRadius: '10px',
-              fontWeight: 800, textDecoration: 'none', fontSize: '15px',
+              padding: '0 16px', height: '46px', borderRadius: '10px',
+              fontWeight: 800, textDecoration: 'none', fontSize: '14px',
               boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
-              letterSpacing: '0.2px',
+              letterSpacing: '0.2px', whiteSpace: 'nowrap',
             }}>
               {price === 0 ? 'Үнэгүй авах' : 'Худалдан авах'}
             </Link>
