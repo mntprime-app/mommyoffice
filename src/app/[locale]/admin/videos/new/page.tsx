@@ -7,7 +7,9 @@ import VideoUploader from '@/components/ui/VideoUploader';
 import { CoverImageSection } from '@/components/ui/CoverImagePicker';
 
 const CATEGORIES = [
-  'Амжилтын эзэд',
+  // Редакцын онцлох булангууд (advertise sections)
+  'Амжилтын эзэд', 'Zero to HERO', 'Хүслийн жагсаалт', 'HerSKILL', 'HerMONEY', 'HerLIFE',
+  // Topic categories
   'Бизнес & Санхүү',
   'Эрүүл мэнд & Гоо сайхан',
   'Хүүхдийн хүмүүжил & Гэр бүл',
