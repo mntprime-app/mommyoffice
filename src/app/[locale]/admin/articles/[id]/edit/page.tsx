@@ -9,8 +9,10 @@ import { getArticleById, updateArticle, deleteArticleById } from '../../actions'
 import { uploadImage } from '@/app/actions/admin';
 
 const CATEGORIES = [
+  // Редакцын онцлох булангууд (advertise sections)
+  'Амжилтын эзэд', 'Zero to HERO', 'Хүслийн жагсаалт', 'HerSKILL', 'HerMONEY', 'HerLIFE',
   // Editorial series
-  'Амжилтын эзэд', 'StartUp Women', 'Money Talk', 'Mom Hacks', 'Ээжүүдийн хобби', 'Шинэхэн ээжүүд', 'Дотно харилцаа',
+  'StartUp Women', 'Money Talk', 'Mom Hacks', 'Ээжүүдийн хобби', 'Шинэхэн ээжүүд', 'Дотно харилцаа',
   // Topic categories
   'Бизнес', 'Гэр бүл', 'Эрүүл мэнд', 'Гоо сайхан', 'Хоол тэжээл', 'Хувийн хөгжил',
 ];
