@@ -13,7 +13,7 @@ import HomeHeroAdBanner from '@/components/ui/HomeHeroAdBanner';
 
 async function getFeaturedCourses() {
   const supabase = await createAdminClient();
-  const SEL = 'id, title_mn, title_en, price, original_price, cover_image_url, slug, category';
+  const SEL = 'id, title_mn, title_en, price, original_price, cover_image_url, slug, category, is_coming_soon';
   // Try placement-filtered first (requires migration); fallback to all published
   try {
     const { data, error } = await supabase
@@ -156,7 +156,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 : String(c.title_en || c.title_mn || c.title || '');
               const price = Number(c.price) || 0;
               const originalPrice = Number(c.original_price) || 0;
-              const discountPct = originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
+              const isComingSoon = Boolean(c.is_coming_soon);
+              // Never show discount on coming-soon courses
+              const discountPct = !isComingSoon && originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
               const slug = c.slug ? `/${locale}/courses/${c.slug}` : '#';
               const gradients = [
                 'linear-gradient(135deg,#0d2137,#1a4a6b)',
@@ -166,11 +168,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 'linear-gradient(135deg,#0d2537,#1a5a6b)',
               ];
               return (
-                <Link key={String(c.id || i)} href={slug} className="mo-snap-card" style={{ textDecoration: 'none', flexShrink: 0 }}>
+                <Link key={String(c.id || i)} href={slug} className="mo-snap-card" style={{ textDecoration: 'none', flexShrink: 0, display: 'flex', alignItems: 'stretch' }}>
                   <div className="netflix-card mo-home-course-card" style={{
                     width: '280px', borderRadius: '10px', overflow: 'hidden',
                     background: '#1a1a1a', border: '1px solid #222',
                     display: 'flex', flexDirection: 'column', transition: 'border-color 0.18s',
+                    height: '100%',
                   }}>
                     {/* Thumbnail — pure 16:9, no overlaid text */}
                     <div className="mo-home-course-thumb" style={{
@@ -182,8 +185,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         ? <img src={String(c.cover_image_url)} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                         : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem' }}>{String(c.emoji || '📚')}</span>
                       }
+                      {/* Coming Soon badge — top-right red pill */}
+                      {isComingSoon && (
+                        <span style={{
+                          position: 'absolute', top: '8px', right: '8px',
+                          background: '#e53e3e', color: '#fff',
+                          fontSize: '9px', fontWeight: 800,
+                          padding: '3px 8px', borderRadius: '3px',
+                          textTransform: 'uppercase', letterSpacing: '0.5px',
+                          whiteSpace: 'nowrap',
+                        }}>ТУН УДАХГҮЙ</span>
+                      )}
                     </div>
-                    {/* External text box */}
+                    {/* External text box — flex:1 so all cards stretch to equal height */}
                     <div style={{ padding: '10px 12px 12px', borderTop: '1px solid #1f1f1f', flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                         <CategoryBadge text={String(c.category || c.cat || 'Сургалт')} />
@@ -193,25 +207,53 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                         lineHeight: 1.4, margin: 0,
                         display: '-webkit-box', WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                        minHeight: '2.6em',
                       }}>
                         {title}
                       </p>
-                      {/* Price row — discounted + original + % badge */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: 'auto' }}>
-                        <span style={{ fontWeight: 800, fontSize: '14px', color: price === 0 ? '#10b981' : '#fff' }}>
-                          {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
-                        </span>
-                        {discountPct > 0 && (
-                          <>
-                            <span style={{ fontSize: '11px', color: '#555', textDecoration: 'line-through' }}>
-                              {originalPrice.toLocaleString()}₮
-                            </span>
-                            <span style={{ fontSize: '10px', fontWeight: 700, background: '#e53e3e', color: '#fff', padding: '1px 5px', borderRadius: '3px' }}>
-                              -{discountPct}%
-                            </span>
-                          </>
-                        )}
-                      </div>
+                      {/* Bottom action row — marginTop:auto pins it to the card bottom regardless of title length */}
+                      {isComingSoon ? (
+                        /* Coming-soon: hide price, show neutral teaser + grey CTA */
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '4px' }}>
+                          <span style={{ fontSize: '12px', color: '#9ca3af', fontStyle: 'italic' }}>
+                            Удахгүй нэмэгдэх болно
+                          </span>
+                          <span style={{
+                            marginLeft: 'auto', flexShrink: 0,
+                            background: '#374151', color: '#d1d5db',
+                            padding: '4px 10px', borderRadius: '5px',
+                            fontSize: '11px', fontWeight: 700,
+                            border: '1px solid #4b5563',
+                          }}>
+                            Мэдэгдэл авах
+                          </span>
+                        </div>
+                      ) : (
+                        /* Normal: price + discount + teal Элсэх CTA */
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: 'auto', paddingTop: '4px' }}>
+                          <span style={{ fontWeight: 800, fontSize: '14px', color: price === 0 ? '#10b981' : '#fff' }}>
+                            {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
+                          </span>
+                          {discountPct > 0 && (
+                            <>
+                              <span style={{ fontSize: '11px', color: '#555', textDecoration: 'line-through' }}>
+                                {originalPrice.toLocaleString()}₮
+                              </span>
+                              <span style={{ fontSize: '10px', fontWeight: 700, background: '#e53e3e', color: '#fff', padding: '1px 5px', borderRadius: '3px' }}>
+                                -{discountPct}%
+                              </span>
+                            </>
+                          )}
+                          <span style={{
+                            marginLeft: 'auto', flexShrink: 0,
+                            background: '#00B5AD', color: '#fff',
+                            padding: '4px 10px', borderRadius: '5px',
+                            fontSize: '11px', fontWeight: 700,
+                          }}>
+                            Элсэх
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </Link>
