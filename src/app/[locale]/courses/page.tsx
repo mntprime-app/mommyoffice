@@ -40,7 +40,7 @@ async function getCourses(category?: string) {
     const supabase = await createAdminClient();
     let query = supabase
       .from('mo_courses')
-      .select('id, title_mn, title_en, description_mn, description_en, price, original_price, cover_image_url, slug, category, instructor_id, is_bestseller, rating, rating_count, created_at')
+      .select('id, title_mn, title_en, description_mn, description_en, price, original_price, cover_image_url, slug, category, instructor_id, is_bestseller, is_coming_soon, rating, rating_count, created_at')
       .eq('is_published', true)
       .order('created_at', { ascending: false });
     if (category && category !== 'Бүх ангилал') {
@@ -151,9 +151,11 @@ export default async function CoursesPage({
             const price         = Number(course.price) || 0;
             const originalPrice = Number(course.original_price) || 0;
             const isBestseller  = Boolean(course.is_bestseller);
+            const isComingSoon  = Boolean(course.is_coming_soon);
             const rating        = Number(course.rating) || 0;
             const ratingCount   = Number(course.rating_count) || 0;
-            const discountPct   = originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
+            // Never show discount badge on coming-soon courses
+            const discountPct   = !isComingSoon && originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
             const slug          = course.slug ? `/${locale}/courses/${course.slug}` : '#';
             const grad          = CAT_GRADIENTS[String(course.category || '')] || CAT_GRADIENTS.default;
 
@@ -188,8 +190,17 @@ export default async function CoursesPage({
                     }}>
                       {String(course.category || '')}
                     </span>
-                    {/* Bestseller badge */}
-                    {isBestseller && (
+                    {/* Coming Soon badge — top-right, replaces Bestseller */}
+                    {isComingSoon ? (
+                      <span style={{
+                        position: 'absolute', top: '10px', right: '10px',
+                        background: '#e53e3e', color: '#fff',
+                        fontSize: '9px', fontWeight: 800,
+                        padding: '3px 8px', borderRadius: '3px',
+                        textTransform: 'uppercase', letterSpacing: '0.5px',
+                        whiteSpace: 'nowrap',
+                      }}>ТУН УДАХГҮЙ</span>
+                    ) : isBestseller && (
                       <span style={{
                         position: 'absolute', top: '10px', right: '10px',
                         background: '#f59e0b', color: '#000',
@@ -199,7 +210,7 @@ export default async function CoursesPage({
                         whiteSpace: 'nowrap',
                       }}>ШИЛДЭГ</span>
                     )}
-                    {/* Discount badge */}
+                    {/* Discount badge — never shown on coming-soon */}
                     {discountPct > 0 && (
                       <span style={{
                         position: 'absolute', bottom: '10px', left: '10px',
@@ -234,25 +245,42 @@ export default async function CoursesPage({
                       )}
                     </div>
 
-                    {/* Price row */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '0.6rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 800, fontSize: '15px', color: price === 0 ? '#10b981' : '#fff' }}>
-                        {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
-                      </span>
-                      {originalPrice > 0 && originalPrice > price && (
-                        <span style={{ fontSize: '12px', color: '#555', textDecoration: 'line-through' }}>
-                          {originalPrice.toLocaleString()}₮
+                    {/* Price row — hidden for coming-soon; shows neutral teaser instead */}
+                    {isComingSoon ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '0.6rem' }}>
+                        <span style={{ fontSize: '13px', color: '#9ca3af', fontStyle: 'italic' }}>
+                          Удахгүй нэмэгдэх болно
                         </span>
-                      )}
-                      <span style={{
-                        marginLeft: 'auto',
-                        background: '#00B5AD', color: '#fff',
-                        padding: '5px 14px', borderRadius: '6px',
-                        fontSize: '12px', fontWeight: 700, flexShrink: 0,
-                      }}>
-                        {t('enroll')}
-                      </span>
-                    </div>
+                        <span style={{
+                          marginLeft: 'auto',
+                          background: '#374151', color: '#d1d5db',
+                          padding: '5px 14px', borderRadius: '6px',
+                          fontSize: '12px', fontWeight: 700, flexShrink: 0,
+                          border: '1px solid #4b5563',
+                        }}>
+                          Мэдэгдэл авах
+                        </span>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '0.6rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: '15px', color: price === 0 ? '#10b981' : '#fff' }}>
+                          {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
+                        </span>
+                        {originalPrice > 0 && originalPrice > price && (
+                          <span style={{ fontSize: '12px', color: '#555', textDecoration: 'line-through' }}>
+                            {originalPrice.toLocaleString()}₮
+                          </span>
+                        )}
+                        <span style={{
+                          marginLeft: 'auto',
+                          background: '#00B5AD', color: '#fff',
+                          padding: '5px 14px', borderRadius: '6px',
+                          fontSize: '12px', fontWeight: 700, flexShrink: 0,
+                        }}>
+                          {t('enroll')}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </article>
               </Link>

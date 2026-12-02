@@ -31,13 +31,18 @@ export async function POST(req: NextRequest) {
     // Fetch course
     const { data: course, error: courseErr } = await supabase
       .from('mo_courses')
-      .select('id, title_mn, price')
+      .select('id, title_mn, price, is_coming_soon')
       .eq('slug', slug)
       .eq('is_published', true)
       .single();
 
     if (courseErr || !course) {
       return NextResponse.json({ ok: false, error: 'Course not found' }, { status: 404 });
+    }
+
+    // Guard: coming-soon courses cannot be purchased
+    if (course.is_coming_soon) {
+      return NextResponse.json({ ok: false, error: 'Энэ хичээл удахгүй нэмэгдэх болно. Одоогоор худалдаж авах боломжгүй.' }, { status: 403 });
     }
 
     const orderId = randomUUID();

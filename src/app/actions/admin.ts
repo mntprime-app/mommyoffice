@@ -227,6 +227,7 @@ export async function createCourse(data: {
   cloudflare_stream_id: string | null;
   slug: string;
   is_published: boolean;
+  is_coming_soon: boolean;
   show_outline: boolean;
   show_about: boolean;
   show_features: boolean;
@@ -273,6 +274,7 @@ export async function updateCourse(id: string, data: {
   trailer_url: string;
   cloudflare_stream_id: string;
   is_published: boolean;
+  is_coming_soon: boolean;
   show_outline: boolean;
   show_about: boolean;
   show_features: boolean;

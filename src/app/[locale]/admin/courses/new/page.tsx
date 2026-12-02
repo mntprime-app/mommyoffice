@@ -87,7 +87,7 @@ export default function NewCoursePage() {
     duration_minutes: '0',
     lecture_count: '0', download_count: '0', exercise_count: '0',
     has_certificate: false, is_bestseller: false,
-    slug: '', is_published: false, show_outline: true,
+    slug: '', is_published: false, is_coming_soon: false, show_outline: true,
     show_about: true, show_features: true,
     placement: 'standard', mo_instructor_id: '',
   });
@@ -175,7 +175,7 @@ export default function NewCoursePage() {
       cover_image_url: form.cover_image_url || null,
       trailer_url: form.trailer_url || null,
       cloudflare_stream_id: form.cloudflare_stream_id || null,
-      slug: form.slug, is_published: form.is_published,
+      slug: form.slug, is_published: form.is_published, is_coming_soon: form.is_coming_soon,
       show_outline: form.show_outline, show_about: form.show_about, show_features: form.show_features,
       placement: form.placement,
       course_outline_mn: cleanOutline.length > 0 ? cleanOutline : null,
@@ -531,6 +531,21 @@ export default function NewCoursePage() {
               <p style={{ fontSize: '11px', color: '#6b7280', margin: '6px 0 0', textAlign: 'center' }}>
                 {form.is_published ? 'Сурагчдад харагдаж байна' : 'Сурагчдад харагдахгүй'}
               </p>
+              {/* Coming Soon toggle */}
+              <button type="button" onClick={() => set('is_coming_soon', !form.is_coming_soon)} style={{
+                width: '100%', padding: '10px 14px', borderRadius: '8px', fontWeight: 700, fontSize: '14px',
+                cursor: 'pointer', marginTop: '8px',
+                background: form.is_coming_soon ? 'rgba(239,68,68,0.15)' : '#2a2a2a',
+                color: form.is_coming_soon ? '#fca5a5' : '#9ca3af',
+                border: `1px solid ${form.is_coming_soon ? 'rgba(239,68,68,0.35)' : '#333'}`,
+              } as React.CSSProperties}>
+                {form.is_coming_soon ? '🔜 ТУН УДАХГҮЙ' : '○ ТУН УДАХГҮЙ биш'}
+              </button>
+              {form.is_coming_soon && (
+                <p style={{ fontSize: '11px', color: '#fca5a5', margin: '6px 0 0', textAlign: 'center' }}>
+                  Үнэ, хөнгөлөлт нуугдана. Худалдан авалт хаагдана.
+                </p>
+              )}
             </SideCard>
 
             {/* Placement */}
