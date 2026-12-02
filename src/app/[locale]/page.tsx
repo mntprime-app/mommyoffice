@@ -213,19 +213,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       </p>
                       {/* Bottom action row — marginTop:auto pins it to the card bottom regardless of title length */}
                       {isComingSoon ? (
-                        /* Coming-soon: hide price, show neutral teaser + grey CTA */
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '4px' }}>
+                        /* Coming-soon: hide price, show neutral teaser — no dead button */
+                        <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: '4px' }}>
                           <span style={{ fontSize: '12px', color: '#9ca3af', fontStyle: 'italic' }}>
                             Удахгүй нэмэгдэх болно
-                          </span>
-                          <span style={{
-                            marginLeft: 'auto', flexShrink: 0,
-                            background: '#374151', color: '#d1d5db',
-                            padding: '4px 10px', borderRadius: '5px',
-                            fontSize: '11px', fontWeight: 700,
-                            border: '1px solid #4b5563',
-                          }}>
-                            Мэдэгдэл авах
                           </span>
                         </div>
                       ) : (

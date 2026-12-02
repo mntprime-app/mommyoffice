@@ -247,18 +247,9 @@ export default async function CoursesPage({
 
                     {/* Price row — hidden for coming-soon; shows neutral teaser instead */}
                     {isComingSoon ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: 'auto', paddingTop: '0.6rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: '0.6rem' }}>
                         <span style={{ fontSize: '13px', color: '#9ca3af', fontStyle: 'italic' }}>
                           Удахгүй нэмэгдэх болно
-                        </span>
-                        <span style={{
-                          marginLeft: 'auto',
-                          background: '#374151', color: '#d1d5db',
-                          padding: '5px 14px', borderRadius: '6px',
-                          fontSize: '12px', fontWeight: 700, flexShrink: 0,
-                          border: '1px solid #4b5563',
-                        }}>
-                          Мэдэгдэл авах
                         </span>
                       </div>
                     ) : (

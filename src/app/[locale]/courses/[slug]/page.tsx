@@ -558,7 +558,7 @@ export default async function CourseDetailPage({
                   Удахгүй нэмэгдэх болно
                 </p>
                 <p style={{ fontSize: '13px', color: '#888', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
-                  Энэ сургалт одоогоор бэлтгэгдэж байна. Нээлтийн мэдэгдэл авахыг хүсвэл доорх товчийг дарна уу.
+                  Энэхүү сургалт танд тун удахгүй хүрэх болно.
                 </p>
                 {/* Notify CTA — links to courses list; not a purchase */}
                 <Link href={`/${locale}/courses`} style={{
