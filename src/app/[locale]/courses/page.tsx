@@ -178,14 +178,14 @@ export default async function CoursesPage({
                     ) : (
                       <span>{String(course.emoji || '📚')}</span>
                     )}
-                    {/* Category badge — maxWidth prevents overlap with ШИЛДЭГ on narrow cards */}
-                    <span style={{
+                    {/* Category badge — desktop only; hidden on mobile to avoid crowding narrow 2-col cards */}
+                    <span className="mo-card-cat-badge" style={{
                       position: 'absolute', top: '10px', left: '10px',
                       background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(4px)',
                       color: '#fff', fontSize: '10px', fontWeight: 700,
                       padding: '3px 9px', borderRadius: '4px',
                       textTransform: 'uppercase', letterSpacing: '0.5px',
-                      maxWidth: isBestseller ? 'calc(100% - 78px)' : 'calc(100% - 22px)',
+                      maxWidth: (isBestseller || isComingSoon) ? 'calc(100% - 90px)' : 'calc(100% - 22px)',
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                     }}>
                       {String(course.category || '')}
@@ -223,6 +223,16 @@ export default async function CoursesPage({
 
                   {/* Info */}
                   <div style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                    {/* Category text — mobile only (desktop thumbnail overlay handles it) */}
+                    {course.category && (
+                      <span className="mo-card-cat-text" style={{
+                        fontSize: '10px', fontWeight: 700, color: '#6b7280',
+                        textTransform: 'uppercase', letterSpacing: '0.6px',
+                        marginBottom: '4px', display: 'none',
+                      }}>
+                        {String(course.category)}
+                      </span>
+                    )}
                     {/* Title — fixed 2-line height so rating row is always at same position */}
                     <h3 style={{
                       fontWeight: 700, fontSize: '14px', lineHeight: 1.4,
@@ -301,6 +311,11 @@ export default async function CoursesPage({
         @media (max-width: 767px) {
           .mo-card-grid article h3 { font-size: 12px !important; }
           .mo-card-grid article div[style*="175px"] { height: 120px !important; }
+        }
+        /* Mobile: hide category thumbnail overlay — show category as text in card body instead */
+        @media (max-width: 767px) {
+          .mo-card-cat-badge { display: none !important; }
+          .mo-card-cat-text { display: block !important; }
         }
         .netflix-card { transition: transform 0.18s; }
         .netflix-card:hover { transform: translateY(-3px); }
