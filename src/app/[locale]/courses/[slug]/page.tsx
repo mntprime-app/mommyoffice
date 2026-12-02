@@ -137,6 +137,7 @@ function CourseJsonLd({ course, locale, slug }: { course: Record<string, unknown
   const price = Number(course.price) || 0;
   const rating = Number(course.rating) || 0;
   const ratingCount = Number(course.rating_count) || 0;
+  const isComingSoon = Boolean(course.is_coming_soon);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -155,7 +156,8 @@ function CourseJsonLd({ course, locale, slug }: { course: Record<string, unknown
       '@type': 'Offer',
       price: price.toString(),
       priceCurrency: 'MNT',
-      availability: 'https://schema.org/InStock',
+      // Coming-soon courses are not yet purchasable — PreOrder signals that to Google
+      availability: isComingSoon ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock',
       url: `https://mommyoffice.com/${locale}/courses/${slug}`,
     },
     ...(rating > 0 && ratingCount > 0 ? {
@@ -247,7 +249,9 @@ export default async function CourseDetailPage({
   const originalPrice = Number(course.original_price) || 0;
   const rating        = Number(course.rating) || 0;
   const ratingCount   = Number(course.rating_count) || 0;
-  const discountPct   = originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
+  const isComingSoon  = Boolean(course.is_coming_soon);
+  // Never show discount on coming-soon courses
+  const discountPct   = !isComingSoon && originalPrice > price && originalPrice > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
   const grad          = CAT_GRADIENTS[String(course.category || '')] || CAT_GRADIENTS.default;
   const isBestseller  = Boolean(course.is_bestseller);
 
@@ -351,7 +355,10 @@ export default async function CourseDetailPage({
             {course.category && (
               <span style={{ background: 'rgba(0,181,173,0.15)', border: '1px solid rgba(0,181,173,0.4)', color: '#00B5AD', padding: '3px 10px', borderRadius: '4px', fontSize: '10px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>{course.category}</span>
             )}
-            {isBestseller && (
+            {/* Coming Soon badge — replaces Bestseller; shown above price box */}
+            {isComingSoon ? (
+              <span style={{ background: '#e53e3e', color: '#fff', padding: '3px 10px', borderRadius: '4px', fontSize: '10px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase' }}>ТУН УДАХГҮЙ</span>
+            ) : isBestseller && (
               <span style={{ background: '#f59e0b', color: '#000', padding: '3px 10px', borderRadius: '4px', fontSize: '10px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase' }}>ШИЛДЭГ</span>
             )}
             {level && (
@@ -536,36 +543,58 @@ export default async function CourseDetailPage({
             display: 'flex', flexDirection: 'column', gap: '1rem',
           }}>
 
-            {/* Price card */}
-            <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
-
-              {/* Price row */}
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '28px', fontWeight: 800, color: price === 0 ? '#10b981' : '#fff', lineHeight: 1 }}>
-                  {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
-                </span>
-                {originalPrice > price && originalPrice > 0 && (
-                  <>
-                    <span style={{ fontSize: '14px', color: '#555', textDecoration: 'line-through' }}>{originalPrice.toLocaleString()}₮</span>
-                    <span style={{ fontSize: '11px', background: '#e53e3e', color: '#fff', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>{discountPct}% OFF</span>
-                  </>
-                )}
+            {/* Price card — coming-soon shows teaser; normal shows price + CTAs */}
+            {isComingSoon ? (
+              /* ── COMING SOON SIDEBAR CARD ── */
+              <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.4)', textAlign: 'center' }}>
+                {/* Large badge */}
+                <div style={{ marginBottom: '1rem' }}>
+                  <span style={{ display: 'inline-block', background: '#e53e3e', color: '#fff', fontSize: '11px', fontWeight: 800, padding: '5px 14px', borderRadius: '4px', letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+                    ТУН УДАХГҮЙ
+                  </span>
+                </div>
+                {/* Copy */}
+                <p style={{ fontSize: '15px', fontWeight: 700, color: '#e5e5e5', margin: '0 0 6px' }}>
+                  Удахгүй нэмэгдэх болно
+                </p>
+                <p style={{ fontSize: '13px', color: '#888', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
+                  Энэ сургалт одоогоор бэлтгэгдэж байна. Нээлтийн мэдэгдэл авахыг хүсвэл доорх товчийг дарна уу.
+                </p>
+                {/* Notify CTA — links to courses list; not a purchase */}
+                <Link href={`/${locale}/courses`} style={{
+                  display: 'block', background: '#374151', color: '#d1d5db',
+                  padding: '14px', borderRadius: '10px',
+                  fontWeight: 700, textDecoration: 'none', fontSize: '15px',
+                  textAlign: 'center', border: '1px solid #4b5563',
+                  marginBottom: '1rem',
+                }}>
+                  ← Бүх сургалтууд харах
+                </Link>
+                <ShareButton
+                  url={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com'}/${locale}/courses/${slug}`}
+                  title={title}
+                />
               </div>
+            ) : (
+              /* ── NORMAL PRICE CARD ── */
+              <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 4px 24px rgba(0,0,0,0.4)' }}>
 
-              {/* CTAs — full-width, bold, Fitts's Law (hidden on mobile — sticky bar handles it) */}
-              <div className="mo-course-sidebar-ctas" style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
-                {price === 0 ? (
-                  <Link href={`/${locale}/checkout/${slug}`} style={{
-                    background: '#00B5AD', color: '#fff',
-                    padding: '15px', borderRadius: '10px',
-                    fontWeight: 800, textDecoration: 'none', fontSize: '16px',
-                    boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
-                    textAlign: 'center', display: 'block', letterSpacing: '0.2px',
-                  }}>
-                    Үнэгүй авах
-                  </Link>
-                ) : (
-                  <>
+                {/* Price row */}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '28px', fontWeight: 800, color: price === 0 ? '#10b981' : '#fff', lineHeight: 1 }}>
+                    {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
+                  </span>
+                  {originalPrice > price && originalPrice > 0 && (
+                    <>
+                      <span style={{ fontSize: '14px', color: '#555', textDecoration: 'line-through' }}>{originalPrice.toLocaleString()}₮</span>
+                      <span style={{ fontSize: '11px', background: '#e53e3e', color: '#fff', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>{discountPct}% OFF</span>
+                    </>
+                  )}
+                </div>
+
+                {/* CTAs — full-width, bold, Fitts's Law (hidden on mobile — sticky bar handles it) */}
+                <div className="mo-course-sidebar-ctas" style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '12px' }}>
+                  {price === 0 ? (
                     <Link href={`/${locale}/checkout/${slug}`} style={{
                       background: '#00B5AD', color: '#fff',
                       padding: '15px', borderRadius: '10px',
@@ -573,22 +602,34 @@ export default async function CourseDetailPage({
                       boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
                       textAlign: 'center', display: 'block', letterSpacing: '0.2px',
                     }}>
-                      Худалдан авах
+                      Үнэгүй авах
                     </Link>
-                    <AddToCartButton locale={locale} slug={slug} />
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <Link href={`/${locale}/checkout/${slug}`} style={{
+                        background: '#00B5AD', color: '#fff',
+                        padding: '15px', borderRadius: '10px',
+                        fontWeight: 800, textDecoration: 'none', fontSize: '16px',
+                        boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
+                        textAlign: 'center', display: 'block', letterSpacing: '0.2px',
+                      }}>
+                        Худалдан авах
+                      </Link>
+                      <AddToCartButton locale={locale} slug={slug} />
+                    </>
+                  )}
+                </div>
+
+                <p style={{ fontSize: '11px', color: '#555', textAlign: 'center', margin: '0 0 1.25rem' }}>
+                  Бүртгэлгүйгээр худалдан авах боломжтой
+                </p>
+
+                <ShareButton
+                  url={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com'}/${locale}/courses/${slug}`}
+                  title={title}
+                />
               </div>
-
-              <p style={{ fontSize: '11px', color: '#555', textAlign: 'center', margin: '0 0 1.25rem' }}>
-                Бүртгэлгүйгээр худалдан авах боломжтой
-              </p>
-
-              <ShareButton
-                url={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com'}/${locale}/courses/${slug}`}
-                title={title}
-              />
-            </div>
+            )}
 
             {/* Хичээлийн агуулга — sidebar */}
             {hasOutline && (
@@ -705,28 +746,49 @@ export default async function CourseDetailPage({
 
       {/* ── MOBILE STICKY BUY BAR — shows on mobile only (< 960px) ── */}
       <div className="mo-mobile-buy">
-        <div style={{ flexShrink: 0 }}>
-          <div style={{ fontSize: '20px', fontWeight: 800, color: '#fff', lineHeight: 1 }}>
-            {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
-          </div>
-          {originalPrice > price && originalPrice > 0 && (
-            <div style={{ fontSize: '11px', color: '#666', textDecoration: 'line-through', marginTop: 2 }}>
-              {originalPrice.toLocaleString()}₮
+        {isComingSoon ? (
+          /* Coming-soon: show status text + back link, no price or buy button */
+          <>
+            <div style={{ flexShrink: 0 }}>
+              <span style={{ display: 'inline-block', background: '#e53e3e', color: '#fff', fontSize: '10px', fontWeight: 800, padding: '3px 8px', borderRadius: '3px', letterSpacing: '1px', textTransform: 'uppercase' }}>ТУН УДАХГҮЙ</span>
+              <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '3px' }}>Удахгүй нэмэгдэх болно</div>
             </div>
-          )}
-        </div>
-        {/* "Сагсанд нэмэх" compact — only for paid courses */}
-        {price !== 0 && <AddToCartButton locale={locale} slug={slug} compact />}
-        <Link href={`/${locale}/checkout/${slug}`} style={{
-          flex: 1, display: 'block', textAlign: 'center',
-          background: '#00B5AD', color: '#fff',
-          padding: '13px 16px', borderRadius: '10px',
-          fontWeight: 800, textDecoration: 'none', fontSize: '15px',
-          boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
-          letterSpacing: '0.2px',
-        }}>
-          {price === 0 ? 'Үнэгүй авах' : 'Худалдан авах'}
-        </Link>
+            <Link href={`/${locale}/courses`} style={{
+              flex: 1, display: 'block', textAlign: 'center',
+              background: '#374151', color: '#d1d5db',
+              padding: '13px 16px', borderRadius: '10px',
+              fontWeight: 700, textDecoration: 'none', fontSize: '14px',
+              border: '1px solid #4b5563',
+            }}>
+              ← Бүх сургалтууд
+            </Link>
+          </>
+        ) : (
+          /* Normal: price + cart + buy */
+          <>
+            <div style={{ flexShrink: 0 }}>
+              <div style={{ fontSize: '20px', fontWeight: 800, color: '#fff', lineHeight: 1 }}>
+                {price === 0 ? 'Үнэгүй' : `${price.toLocaleString()}₮`}
+              </div>
+              {originalPrice > price && originalPrice > 0 && (
+                <div style={{ fontSize: '11px', color: '#666', textDecoration: 'line-through', marginTop: 2 }}>
+                  {originalPrice.toLocaleString()}₮
+                </div>
+              )}
+            </div>
+            {price !== 0 && <AddToCartButton locale={locale} slug={slug} compact />}
+            <Link href={`/${locale}/checkout/${slug}`} style={{
+              flex: 1, display: 'block', textAlign: 'center',
+              background: '#00B5AD', color: '#fff',
+              padding: '13px 16px', borderRadius: '10px',
+              fontWeight: 800, textDecoration: 'none', fontSize: '15px',
+              boxShadow: '0 4px 20px rgba(0,181,173,0.4)',
+              letterSpacing: '0.2px',
+            }}>
+              {price === 0 ? 'Үнэгүй авах' : 'Худалдан авах'}
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );

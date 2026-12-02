@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     const supabase = await createAdminClient();
     const { data, error } = await supabase
       .from('mo_courses')
-      .select('id, slug, title_mn, title_en, cover_image_url, price, original_price, is_bestseller')
+      .select('id, slug, title_mn, title_en, cover_image_url, price, original_price, is_bestseller, is_coming_soon')
       .in('slug', slugs)
       .eq('is_published', true);
     if (error) return NextResponse.json({ courses: [] });
