@@ -81,13 +81,18 @@ export default function MyCoursesPage() {
             <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>
               Энэ и-мэйл хаягт холбоотой идэвхтэй сургалт байхгүй байна.
             </p>
-            <Link href={lp('/courses')} style={{
+            <Link href={lp('/access')} style={{
               display: 'inline-block', background: '#00B5AD', color: '#fff',
               padding: '12px 24px', borderRadius: '8px', textDecoration: 'none',
-              fontWeight: 700,
+              fontWeight: 700, marginBottom: '12px',
             }}>
-              Сургалтуудыг үзэх →
+              Өөр и-мэйлээр нэвтрэх →
             </Link>
+            <div>
+              <Link href={lp('/courses')} style={{ color: '#6b7280', fontSize: '13px', textDecoration: 'underline' }}>
+                Бүх сургалтыг үзэх
+              </Link>
+            </div>
           </div>
         )}
 

@@ -605,7 +605,7 @@ export async function grantCourseAccess(formData: {
                   ? `<p style="margin:0 0 24px;color:#d1d5db;line-height:1.6">Эрх дуусах огноо: <strong style="color:#f59e0b">${new Date(expiresAt).toLocaleDateString('mn-MN')}</strong></p>`
                   : `<p style="margin:0 0 24px;color:#d1d5db;line-height:1.6">Эрхийн хугацаа: <strong style="color:#10b981">Насан туршийн</strong></p>`
                 }
-                <a href="${siteUrl}/mn/courses"
+                <a href="${siteUrl}/mn/access?email=${encodeURIComponent(email)}"
                    style="display:inline-block;background:#00B5AD;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
                   Сургалт үзэх →
                 </a>
