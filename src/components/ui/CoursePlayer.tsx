@@ -1,6 +1,19 @@
 'use client';
+/**
+ * PRE-CHANGE FEATURE INVENTORY (MASTER_POLICY §11 Rule 1) — S66, 2026-12-22.
+ * Every item below MUST remain present and unchanged in behaviour:
+ *   1. Sticky top bar: ← Буцах link, course title, "☰ Агуулга" mobile toggle, progress bar + counter
+ *   2. Video area: YouTube iframe | Cloudflare Stream iframe via /api/stream/token | loading | error | "coming soon" states
+ *   3. Lesson nav bar: section label, lesson title, instructor link, ← Өмнөх / Дараагийнх → / ✓ Дуусгах
+ *   4. Completion banner at 100%
+ *   5. Curriculum sidebar: collapsible sections, per-lesson checkbox, active highlight, ▶ Видео tag
+ *   6. localStorage progress (mo_progress_<slug>)
+ *   7. Responsive CSS: portrait mobile drawer, landscape Netflix layout
+ * S66 ADDITION ONLY: <CourseLearnTabs/> (Q&A + Гарын авлага) rendered between (3) and (4).
+ */
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { CourseLearnTabs, type LearnTab } from '@/components/ui/CourseLearnTabs';
 
 interface OutlineLesson {
   title: string;
@@ -69,6 +82,7 @@ export function CoursePlayer({
   const [streamSrc, setStreamSrc] = useState<string | null>(null);
   const [streamLoading, setStreamLoading] = useState(false);
   const [curriculumOpen, setCurriculumOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<LearnTab>('overview'); // S66: Q&A / Гарын авлага tabs
 
   // Derive active lesson + video IDs early so hooks can reference them
   const activeLesson = allLessons[activeLessonIdx];
@@ -283,6 +297,20 @@ export function CoursePlayer({
               </button>
             </div>
           </div>
+
+          {/* S66: Q&A + Гарын авлага tabs (renders nothing unless enabled for this course) */}
+          <CourseLearnTabs
+            slug={slug}
+            lessonKey={activeLesson ? (activeLesson.stream_id || activeLesson.youtube_id || `idx-${activeLesson.globalIndex}`) : 'idx-0'}
+            lessonTitle={activeLesson?.title || title}
+            sectionTitle={activeLesson ? (sections[activeLesson.sectionIndex]?.section || '') : ''}
+            lessonPosition={total > 0 ? `${activeLessonIdx + 1} / ${total}` : ''}
+            instructorName={instructorName}
+            activeTab={activeTab}
+            curriculumOpen={curriculumOpen}
+            onSelectTab={(t) => { setActiveTab(t); setCurriculumOpen(false); }}
+            onToggleCurriculum={() => setCurriculumOpen(o => !o)}
+          />
 
           {/* Completion */}
           {pct === 100 && (
