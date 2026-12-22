@@ -4,6 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { getCourseById, updateCourse, deleteCourseById, getInstructors, saveCourseOutlinePatch } from '@/app/actions/admin';
 import { CoverImageSection } from '@/components/ui/CoverImagePicker';
 import VideoTUSUploader from '@/components/ui/VideoTUSUploader';
+import { CourseHandoutsManager } from '@/components/admin/CourseHandoutsManager';
 
 const CATEGORIES = ['Хоол', 'Гоо сайхан', 'Эрүүл мэнд', 'Бизнес', 'Гэр бүл', 'Хувийн хөгжил', 'Дизайн'];
 const LEVELS = ['', 'Анхан шат', 'Дунд шат', 'Ахисан шат'];
@@ -792,6 +793,9 @@ export default function EditCoursePage() {
           badge="Сургалт"
         />
       </form>
+
+      {/* S66: Гарын авлага (handouts) — self-contained, outside the course form */}
+      <CourseHandoutsManager courseId={id} />
     </div>
   );
 }
