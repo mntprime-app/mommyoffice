@@ -103,6 +103,18 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [step, orderId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-redirect logged-in users to the magic link (sets cookie + goes to course).
+  // S66: moved here from below the early returns — a hook after `if (step===...) return`
+  // changed the hook count on the success render and crashed the page ("This page couldn't load").
+  useEffect(() => {
+    if (step === 'success' && emailLocked && accessUrl) {
+      const timer = setTimeout(() => {
+        window.location.href = accessUrl;
+      }, 1800);
+      return () => clearTimeout(timer);
+    }
+  }, [step, emailLocked, accessUrl]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -413,15 +425,8 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
   );
 
   // ── STEP: SUCCESS ─────────────────────────────────────────────────────────────
-  // Auto-redirect logged-in users to the magic link (sets cookie + goes to course)
-  useEffect(() => {
-    if (step === 'success' && emailLocked && accessUrl) {
-      const timer = setTimeout(() => {
-        window.location.href = accessUrl;
-      }, 1800);
-      return () => clearTimeout(timer);
-    }
-  }, [step, emailLocked, accessUrl]);
+  // (The auto-redirect useEffect lives with the other hooks near the top of the
+  //  component — hooks must never come after the early returns above.)
 
   return (
     <div style={{ maxWidth: '560px', margin: '5rem auto', padding: '2rem', textAlign: 'center' }}>
