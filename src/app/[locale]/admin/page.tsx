@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { unansweredSummary } from '@/app/actions/discussion-admin';
 
 async function getStats() {
   try {
@@ -25,6 +26,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/admin/login`);
   const stats = await getStats();
+  const qa = await unansweredSummary().catch(() => ({ total: 0 }));
 
   const metricCards = [
     { label: 'Нийт орлого', value: `${stats.totalRevenue.toLocaleString()}₮`, icon: '💰', href: `/${locale}/admin/orders`, color: '#00B5AD' },
@@ -44,7 +46,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
     { label: 'Захиалгууд', href: `/${locale}/admin/orders`, bg: '#2a2a2a', color: '#e5e5e5' },
     { label: '👩‍🏫 Багш нар', href: `/${locale}/admin/instructors`, bg: '#1a1a2e', color: '#a78bfa' },
     { label: '🎫 Эрх олгох', href: `/${locale}/admin/access`, bg: 'linear-gradient(135deg,#0d2e2e,#00B5AD33)', color: '#00B5AD', border: '1px solid rgba(0,181,173,0.35)' },
-    { label: '💬 Асуулт & Хариулт', href: `/${locale}/admin/discussions`, bg: '#1a1a2e', color: '#00B5AD' },
+    { label: `💬 Асуулт & Хариулт${qa.total > 0 ? ` (${qa.total} хариулаагүй)` : ''}`, href: `/${locale}/admin/discussions`, bg: '#1a1a2e', color: '#00B5AD' },
     { label: '📢 Сурталчилгаа', href: `/${locale}/admin/ads`, bg: '#1a1a2e', color: '#f59e0b' },
     { label: '📋 Сурталчлагчид', href: `/${locale}/admin/advertise`, bg: 'linear-gradient(135deg,#0d2e1a,#00B5AD22)', color: '#00B5AD', border: '1px solid rgba(0,181,173,0.35)' },
     { label: '⚙️ Тохиргоо', href: `/${locale}/admin/settings`, bg: '#1a1a2e', color: '#a78bfa' },

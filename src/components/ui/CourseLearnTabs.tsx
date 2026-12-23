@@ -248,6 +248,13 @@ function DiscussionPanel({ slug, mode, lessonKey, lessonTitle }: {
 
   useEffect(() => { void load(false, null); }, [load]);
 
+  // Pick up instructor replies when the student returns to this browser tab
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') void load(false, null); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [load]);
+
   async function submit(parentId: string | null, body: string) {
     setFormError('');
     const n = name.trim();
@@ -298,6 +305,7 @@ function DiscussionPanel({ slug, mode, lessonKey, lessonTitle }: {
       <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
         <button type="button" style={chip(scope === 'lesson')} onClick={() => setScope('lesson')}>Энэ хичээл</button>
         <button type="button" style={chip(scope === 'all')} onClick={() => setScope('all')}>Бүх хичээл</button>
+        <button type="button" style={chip(false)} onClick={() => void load(false, null)} aria-label="Шинэчлэх">↻ Шинэчлэх</button>
       </div>
 
       {mode === 'open' ? (

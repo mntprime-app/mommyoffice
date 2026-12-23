@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   listCourseDiscussionModes, setDiscussionMode, listDiscussionPosts,
-  setPostStatus, adminReply, type AdminPost,
+  setPostStatus, adminReply, unansweredSummary, listLessonsForNotes, type AdminPost,
 } from '@/app/actions/discussion-admin';
 
 type Mode = 'off' | 'open' | 'locked';
@@ -44,7 +44,21 @@ export default function AdminDiscussionsPage() {
   const [replyFor, setReplyFor] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
 
+  const [counts, setCounts] = useState<{ total: number; byCourse: Record<string, number> }>({ total: 0, byCourse: {} });
+  const [lessons, setLessons] = useState<{ key: string; title: string; section: string }[]>([]);
+  const [lessonKey, setLessonKey] = useState('');
+
   const courseTitle = useMemo(() => Object.fromEntries(courses.map(c => [c.id, c.title])), [courses]);
+  const lessonTitle = useMemo(() => Object.fromEntries(lessons.map(l => [l.key, l.title])), [lessons]);
+
+  const loadCounts = useCallback(async () => { setCounts(await unansweredSummary()); }, []);
+
+  // Lesson picker only for a single course (lesson keys are per course)
+  useEffect(() => {
+    setLessonKey('');
+    if (!courseId) { setLessons([]); return; }
+    void listLessonsForNotes(courseId).then(r => setLessons(r.lessons ?? []));
+  }, [courseId]);
 
   const loadCourses = useCallback(async () => {
     const r = await listCourseDiscussionModes();
@@ -62,6 +76,15 @@ export default function AdminDiscussionsPage() {
 
   useEffect(() => { void loadCourses(); }, [loadCourses]);
   useEffect(() => { void loadPosts(); }, [loadPosts]);
+  useEffect(() => { void loadCounts(); }, [loadCounts]);
+
+  // Auto-refresh every 30s while the tab is visible (new student questions appear without clicking ↻)
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') { void loadPosts(); void loadCounts(); }
+    }, 30000);
+    return () => clearInterval(t);
+  }, [loadPosts, loadCounts]);
 
   async function changeMode(c: CourseRow, mode: Mode) {
     setMsg('');
@@ -74,19 +97,20 @@ export default function AdminDiscussionsPage() {
     const next = p.status === 'visible' ? 'deleted' : 'visible';
     if (next === 'deleted' && !window.confirm('Энэ бичлэгийг устгах уу? (Дараа нь сэргээж болно)')) return;
     const r = await setPostStatus(p.id, next);
-    if ('error' in r && r.error) setMsg(r.error); else await loadPosts();
+    if ('error' in r && r.error) setMsg(r.error); else { await loadPosts(); await loadCounts(); }
   }
 
   async function sendReply(parentId: string) {
     const r = await adminReply(parentId, replyText);
     if ('error' in r && r.error) { setMsg(r.error); return; }
-    setReplyFor(null); setReplyText(''); await loadPosts();
+    setReplyFor(null); setReplyText(''); await loadPosts(); await loadCounts();
   }
 
-  const threads = posts.filter(p => !p.parentId);
+  const visiblePosts = lessonKey ? posts.filter(p => p.lessonKey === lessonKey) : posts;
+  const threads = visiblePosts.filter(p => !p.parentId);
   const repliesOf = (id: string) => posts.filter(p => p.parentId === id).reverse();
   // In the "deleted" view, replies can appear without their parent in the list
-  const orphanReplies = filter === 'deleted' ? posts.filter(p => p.parentId) : [];
+  const orphanReplies = filter === 'deleted' ? visiblePosts.filter(p => p.parentId) : [];
 
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem' }}>
@@ -122,12 +146,24 @@ export default function AdminDiscussionsPage() {
           <select value={courseId} onChange={e => setCourseId(e.target.value)}
             style={{ background: '#111', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '7px 10px', fontSize: '12px' }}>
             <option value="">Бүх сургалт</option>
-            {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+            {courses.map(c => <option key={c.id} value={c.id}>{c.title}{counts.byCourse[c.id] ? ` (${counts.byCourse[c.id]})` : ''}</option>)}
           </select>
+          {courseId && (
+            <select value={lessonKey} onChange={e => setLessonKey(e.target.value)}
+              style={{ background: '#111', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', maxWidth: '260px' }}>
+              <option value="">Бүх хичээл</option>
+              {lessons.map(l => <option key={l.key} value={l.key}>{l.title}</option>)}
+            </select>
+          )}
           {(['unanswered', 'all', 'deleted'] as Filter[]).map(f => (
             <button key={f} type="button" onClick={() => setFilter(f)}
               style={{ ...btn(), borderColor: filter === f ? TEAL : '#333', color: filter === f ? TEAL : '#aaa' }}>
               {f === 'unanswered' ? 'Хариулаагүй' : f === 'all' ? 'Бүгд' : 'Устгасан'}
+              {f === 'unanswered' && counts.total > 0 && (
+                <span style={{ marginLeft: '6px', background: '#ef4444', color: '#fff', borderRadius: '999px', padding: '1px 7px', fontSize: '10px' }}>
+                  {courseId ? (counts.byCourse[courseId] || 0) : counts.total}
+                </span>
+              )}
             </button>
           ))}
           <button type="button" style={btn()} onClick={() => void loadPosts()}>↻</button>
@@ -139,7 +175,7 @@ export default function AdminDiscussionsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {threads.map(t => (
             <div key={t.id} style={{ background: '#111', border: '1px solid #262626', borderRadius: '10px', padding: '12px 14px', opacity: t.status === 'deleted' ? 0.6 : 1 }}>
-              <Meta p={t} course={courseTitle[t.courseId]} />
+              <Meta p={t} course={courseTitle[t.courseId]} lesson={t.lessonKey ? lessonTitle[t.lessonKey] : undefined} />
               <p style={{ fontSize: '13px', color: '#d4d4d4', margin: '6px 0 8px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{t.body}</p>
               <div style={{ display: 'flex', gap: '8px' }}>
                 {t.status === 'visible' && <button type="button" style={btn(true)} onClick={() => { setReplyFor(replyFor === t.id ? null : t.id); setReplyText(''); }}>Хариулах</button>}
@@ -185,14 +221,14 @@ export default function AdminDiscussionsPage() {
   );
 }
 
-function Meta({ p, course }: { p: AdminPost; course?: string }) {
+function Meta({ p, course, lesson }: { p: AdminPost; course?: string; lesson?: string }) {
   return (
     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', fontSize: '12px' }}>
       <b style={{ color: '#e5e5e5' }}>{p.displayName}</b>
       {p.isInstructor && <span style={{ background: TEAL, color: '#fff', borderRadius: '4px', padding: '1px 6px', fontSize: '10px', fontWeight: 700 }}>MommyOffice баг</span>}
       {!p.isInstructor && <span style={{ color: '#666' }}>{p.authorEmail}</span>}
       {course && <span style={{ color: '#888' }}>· {course}</span>}
-      {p.lessonKey && <span style={{ color: '#555' }}>· {p.lessonKey}</span>}
+      {p.lessonKey && <span style={{ color: '#555' }}>· {lesson || (p.lessonKey.length > 14 ? 'хичээл' : p.lessonKey)}</span>}
       <span style={{ color: '#555' }}>· {fmt(p.createdAt)}</span>
       {p.status === 'deleted' && <span style={{ color: '#f87171' }}>· устгасан ({p.deletedBy})</span>}
     </div>

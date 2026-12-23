@@ -100,6 +100,29 @@ export async function listDiscussionPosts(opts: { courseId?: string; filter: 'al
   } catch (e) { return { ...fail(e), posts: [] as AdminPost[] }; }
 }
 
+/** Count of visible student questions with no visible instructor reply (total + per course). Fails to zeros. */
+export async function unansweredSummary() {
+  try {
+    await assertAdmin();
+    const supabase = await createAdminClient();
+    const { data: tops, error } = await supabase
+      .from('mo_discussion_posts').select('id, course_id')
+      .eq('status', 'visible').is('parent_id', null).eq('is_instructor', false).limit(2000);
+    if (error) return { total: 0, byCourse: {} as Record<string, number> };
+    const { data: reps } = await supabase
+      .from('mo_discussion_posts').select('parent_id')
+      .eq('status', 'visible').eq('is_instructor', true).not('parent_id', 'is', null).limit(5000);
+    const answered = new Set((reps ?? []).map((r) => String(r.parent_id)));
+    const byCourse: Record<string, number> = {};
+    let total = 0;
+    for (const t of tops ?? []) {
+      if (answered.has(String(t.id))) continue;
+      total++; byCourse[String(t.course_id)] = (byCourse[String(t.course_id)] || 0) + 1;
+    }
+    return { total, byCourse };
+  } catch { return { total: 0, byCourse: {} as Record<string, number> }; }
+}
+
 export async function setPostStatus(id: string, status: 'visible' | 'deleted') {
   try {
     await assertAdmin();
