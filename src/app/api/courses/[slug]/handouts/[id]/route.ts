@@ -47,11 +47,28 @@ export async function GET(
     return NextResponse.redirect(url, { status: 302, headers: NO_STORE });
   }
 
+  // No `download` option here: Supabase echoes non-ASCII (Cyrillic) names percent-encoded.
+  // Fetch the short-lived signed URL server-side and stream it with a proper RFC 5987
+  // Content-Disposition so the saved file keeps its real Mongolian name.
   const { data: signed, error } = await supabase.storage
     .from('course-handouts')
-    .createSignedUrl(String(h.storage_path), 60, { download: String(h.file_name || 'handout') });
+    .createSignedUrl(String(h.storage_path), 60);
   if (error || !signed?.signedUrl) {
     return NextResponse.json({ error: 'Файл олдсонгүй' }, { status: 404, headers: NO_STORE });
   }
-  return NextResponse.redirect(signed.signedUrl, { status: 302, headers: NO_STORE });
+  const upstream = await fetch(signed.signedUrl);
+  if (!upstream.ok || !upstream.body) {
+    return NextResponse.json({ error: 'Файл олдсонгүй' }, { status: 404, headers: NO_STORE });
+  }
+  const name = String(h.file_name || 'handout').replace(/[\r\n"]/g, '');
+  const ext = (name.split('.').pop() || '').replace(/[^a-z0-9]/gi, '');
+  const ascii = (name.replace(/[^\x20-\x7E]/g, '_').replace(/_+/g, '_') || 'handout') + (/\.[a-z0-9]+$/i.test(name.replace(/[^\x20-\x7E]/g, '_')) || !ext ? '' : '.' + ext);
+  const headers: Record<string, string> = {
+    ...NO_STORE,
+    'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+  };
+  const len = upstream.headers.get('content-length');
+  if (len) headers['Content-Length'] = len;
+  return new Response(upstream.body, { status: 200, headers });
 }
