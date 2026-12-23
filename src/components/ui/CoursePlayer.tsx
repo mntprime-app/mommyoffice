@@ -454,6 +454,10 @@ export function CoursePlayer({
             overflow: visible !important;
           }
           /* S66: keep the video pinned under the 52px top bar while Q&A / notes / handouts scroll (Udemy/YouTube mobile pattern) */
+          /* <main> in the locale layout has overflow-x:hidden, which turns it into a scroll container and
+             disables sticky. 'clip' still blocks horizontal overflow but does not create a scroll container.
+             Scoped with :has() to the learn page only. */
+          main:has(.mo-player-wrap) { overflow-x: clip !important; }
           .mo-player-video > div:first-child {
             position: sticky !important;
             top: 52px;
