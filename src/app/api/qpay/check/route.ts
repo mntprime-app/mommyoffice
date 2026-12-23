@@ -180,6 +180,32 @@ export async function GET(req: NextRequest) {
     if (checkData.count > 0 && checkData.paid_amount >= order.amount) {
       const accessToken = randomUUID();
 
+      // ── Atomic claim (S66 fix) ───────────────────────────────────────────────
+      // The checkout page polls every 3s and several requests can overlap while the first
+      // one is still working. Previously each overlapping request granted access and sent
+      // its own email (9+ duplicate emails). Now exactly ONE request wins this conditional
+      // update; the others return "paid" without granting or emailing again.
+      const { data: claimed } = await supabase
+        .from('mo_orders')
+        .update({ status: 'paid', paid_at: new Date().toISOString(), access_token: accessToken })
+        .eq('id', orderId)
+        .neq('status', 'paid')
+        .select('id');
+
+      if (!claimed || claimed.length === 0) {
+        const { data: cur } = await supabase.from('mo_orders').select('access_token').eq('id', orderId).maybeSingle();
+        const { data: cs } = await supabase.from('mo_courses').select('slug').eq('id', String(order.course_id)).maybeSingle();
+        const curToken = (cur as { access_token?: string | null } | null)?.access_token;
+        const curSlug = (cs as { slug?: string | null } | null)?.slug;
+        return NextResponse.json({
+          ok: true,
+          paid: true,
+          accessUrl: curToken && curSlug
+            ? `${siteUrl}/api/auth/magic?t=${curToken}&order=${orderId}&slug=${curSlug}&locale=mn`
+            : `${siteUrl}/mn/my-courses`,
+        });
+      }
+
       // Fetch course (include access_duration_days)
       const { data: course } = await supabase
         .from('mo_courses')
@@ -199,12 +225,7 @@ export async function GET(req: NextRequest) {
         expiryDateStr = d.toISOString().split('T')[0];
       }
 
-      // 1. Update order status
-      await supabase.from('mo_orders').update({
-        status: 'paid',
-        paid_at: new Date().toISOString(),
-        access_token: accessToken,
-      }).eq('id', orderId);
+      // 1. Order status — already set atomically above (claim)
 
       // 2. Upsert enrollment
       await supabase.from('mo_enrollments').upsert({

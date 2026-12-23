@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { InAppBrowserNotice } from '@/components/ui/InAppBrowserNotice';
 
 interface Course {
   id: string;
@@ -46,7 +47,8 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
   const [orderId, setOrderId] = useState('');
   const [qrImage, setQrImage] = useState('');
   const [deepLinks, setDeepLinks] = useState<{ name: string; logo: string; link: string }[]>([]);
-  const [checking, setChecking] = useState(false);
+  const [, setChecking] = useState(false);
+  const checkingRef = useRef(false);   // S66: state in a setInterval closure is stale => requests overlapped
   const [accessUrl, setAccessUrl] = useState('');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -71,7 +73,8 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
   useEffect(() => {
     if (step === 'qr' && orderId) {
       pollRef.current = setInterval(async () => {
-        if (checking) return;
+        if (checkingRef.current) return;
+        checkingRef.current = true;
         setChecking(true);
         try {
           const res = await fetch(`/api/qpay/check?orderId=${orderId}`);
@@ -82,7 +85,7 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
             setStep('success');
           }
         } catch { /* keep polling */ }
-        finally { setChecking(false); }
+        finally { checkingRef.current = false; setChecking(false); }
       }, 3000);
     }
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
@@ -330,6 +333,7 @@ export function CheckoutView({ locale, course }: CheckoutViewProps) {
 
       {/* ── MOBILE layout: bank apps grid FIRST, QR below ── */}
       <div className="mo-qr-mobile-wrap">
+        <InAppBrowserNotice />
         {/* Bank apps — 3-col grid, primary action on mobile */}
         {deepLinks.length > 0 && (
           <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '16px', padding: '18px 14px 14px', marginBottom: '20px' }}>
