@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-export type LearnTab = 'overview' | 'qa' | 'handouts';
+export type LearnTab = 'overview' | 'notes' | 'qa' | 'handouts';
 
 interface Props {
   slug: string;
@@ -59,10 +59,15 @@ export function CourseLearnTabs({
 }: Props) {
   const [qaMode, setQaMode] = useState<'off' | 'open' | 'locked'>('off');
   const [handouts, setHandouts] = useState<Handout[]>([]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   // One-time capability probe. Any failure => features stay hidden.
   useEffect(() => {
     let cancelled = false;
+    fetch(`/api/courses/${encodeURIComponent(slug)}/notes`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { notes?: Record<string, string> }) => { if (!cancelled && d.notes && typeof d.notes === 'object') setNotes(d.notes); })
+      .catch(() => { /* no notes */ });
     fetch(`/api/courses/${encodeURIComponent(slug)}/discussion?meta=1`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: { mode?: string }) => {
@@ -78,11 +83,14 @@ export function CourseLearnTabs({
 
   const hasQa = qaMode !== 'off';
   const hasHandouts = handouts.length > 0;
-  if (!hasQa && !hasHandouts) return null;
+  const lessonNote = notes[lessonKey] || '';
+  const hasNote = lessonNote.length > 0;
+  if (!hasQa && !hasHandouts && Object.keys(notes).length === 0) return null;
 
   // If the active tab is no longer available, fall back to overview.
   const effective: LearnTab =
-    (activeTab === 'qa' && !hasQa) || (activeTab === 'handouts' && !hasHandouts) ? 'overview' : activeTab;
+    (activeTab === 'qa' && !hasQa) || (activeTab === 'handouts' && !hasHandouts) || (activeTab === 'notes' && !hasNote)
+      ? 'overview' : activeTab;
 
   const tabBtn = (id: LearnTab | 'content', label: string, active: boolean, className: string, onClick: () => void) => (
     <button
@@ -111,6 +119,7 @@ export function CourseLearnTabs({
       }}>
         {tabBtn('content', 'Агуулга', curriculumOpen, 'mo-tab--mobile-only', onToggleCurriculum)}
         {tabBtn('overview', 'Хичээлийн тайлбар', effective === 'overview' && !curriculumOpen, 'mo-tab--desktop-only', () => onSelectTab('overview'))}
+        {hasNote && tabBtn('notes', 'Тэмдэглэл', effective === 'notes' && !curriculumOpen, '', () => onSelectTab('notes'))}
         {hasQa && tabBtn('qa', 'Асуулт & Хариулт', effective === 'qa' && !curriculumOpen, '', () => onSelectTab('qa'))}
         {hasHandouts && tabBtn('handouts', 'Гарын авлага', effective === 'handouts' && !curriculumOpen, '', () => onSelectTab('handouts'))}
       </div>
@@ -125,6 +134,16 @@ export function CourseLearnTabs({
               <p style={{ fontSize: '12px', color: '#777', margin: 0 }}>
                 Хичээл {lessonPosition}{instructorName ? ` · Багш: ${instructorName}` : ''}
               </p>
+            </div>
+          )}
+          {effective === 'notes' && hasNote && (
+            <div>
+              <p style={{ fontSize: '13px', fontWeight: 700, color: '#e5e5e5', margin: '0 0 10px' }}>
+                Багшийн тэмдэглэл{instructorName ? ` · ${instructorName}` : ''}
+              </p>
+              <div style={{ background: '#161616', border: '1px solid #262626', borderRadius: '10px', padding: '14px 16px', fontSize: '14px', color: '#d4d4d4', whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.65 }}>
+                {lessonNote}
+              </div>
             </div>
           )}
           {effective === 'qa' && hasQa && (

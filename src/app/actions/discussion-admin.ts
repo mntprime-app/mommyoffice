@@ -239,6 +239,51 @@ export async function updateHandout(id: string, patch: { title?: string; isActiv
   } catch (e) { return fail(e); }
 }
 
+// ── Teacher notes (Тэмдэглэл) per lesson ────────────────────────────────────
+
+/** Lesson list for the notes picker. READ-ONLY on mo_courses; key logic mirrors CoursePlayer. */
+export async function listLessonsForNotes(courseId: string) {
+  try {
+    await assertAdmin();
+    const supabase = await createAdminClient();
+    const { data: c } = await supabase.from('mo_courses').select('course_outline_mn').eq('id', courseId).maybeSingle();
+    const outline = Array.isArray(c?.course_outline_mn) ? (c!.course_outline_mn as unknown[]) : [];
+    const lessons: { key: string; title: string; section: string }[] = [];
+    let g = 0;
+    for (const m of outline as { title?: string; lessons?: unknown[] }[]) {
+      for (const l of m.lessons || []) {
+        const o = (typeof l === 'string' ? { title: l } : l) as { title?: string; stream_id?: string; youtube_id?: string };
+        lessons.push({ key: o.stream_id || o.youtube_id || `idx-${g}`, title: o.title || `Хичээл ${g + 1}`, section: m.title || '' });
+        g++;
+      }
+    }
+    const { data: notes, error } = await supabase.from('mo_lesson_notes').select('lesson_key, body').eq('course_id', String(courseId));
+    const map: Record<string, string> = {};
+    for (const n of notes ?? []) map[String(n.lesson_key)] = String(n.body);
+    return { migrated: !error, lessons, notes: map };
+  } catch (e) { return { error: fail(e).error, migrated: false, lessons: [] as { key: string; title: string; section: string }[], notes: {} as Record<string, string> }; }
+}
+
+/** Empty body deletes the note. */
+export async function saveLessonNote(courseId: string, lessonKey: string, body: string) {
+  try {
+    await assertAdmin();
+    const key = String(lessonKey || '').slice(0, 200);
+    if (!key) return { error: 'Хичээл сонгоно уу' };
+    const text = String(body || '').replace(/\r\n/g, '\n').trim().slice(0, 8000);
+    const supabase = await createAdminClient();
+    if (!text) {
+      const { error } = await supabase.from('mo_lesson_notes').delete().eq('course_id', String(courseId)).eq('lesson_key', key);
+      if (error) return fail(error.message);
+      return { success: true as const, deleted: true };
+    }
+    const { error } = await supabase.from('mo_lesson_notes')
+      .upsert({ course_id: String(courseId), lesson_key: key, body: text, updated_at: new Date().toISOString() }, { onConflict: 'course_id,lesson_key' });
+    if (error) return fail(error.message);
+    return { success: true as const, deleted: false };
+  } catch (e) { return fail(e); }
+}
+
 /** Deletes the handout row and its stored file (handouts are our own new data; not student/billing data). */
 export async function deleteHandout(id: string) {
   try {
