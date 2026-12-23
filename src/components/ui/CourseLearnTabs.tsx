@@ -126,7 +126,7 @@ export function CourseLearnTabs({
 
       {/* Panels (hidden on mobile while the curriculum drawer is open) */}
       {!curriculumOpen && (
-        <div style={{ padding: '16px 20px 24px' }}>
+        <div className={effective === 'overview' ? 'mo-panels mo-panels--overview' : 'mo-panels'} style={{ padding: '16px 20px 24px' }}>
           {effective === 'overview' && (
             <div className="mo-panel-overview">
               {sectionTitle && <p style={{ fontSize: '11px', color: '#666', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{sectionTitle}</p>}
@@ -161,6 +161,7 @@ export function CourseLearnTabs({
         @media (max-width: 768px) and (orientation: portrait) {
           .mo-tabstrip { padding: 0 4px !important; gap: 0 !important; }
           .mo-tab { padding: 12px 9px !important; font-size: 12px !important; }
+          .mo-panels--overview { display: none !important; }
           .mo-lbl-full { display: none; }
           .mo-lbl-short { display: inline; }
         }
