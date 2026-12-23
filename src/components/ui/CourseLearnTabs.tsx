@@ -129,9 +129,8 @@ export function CourseLearnTabs({
         <div className={effective === 'overview' ? 'mo-panels mo-panels--overview' : 'mo-panels'} style={{ padding: '16px 20px 24px' }}>
           {effective === 'overview' && (
             <div className="mo-panel-overview">
-              {sectionTitle && <p style={{ fontSize: '11px', color: '#666', margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{sectionTitle}</p>}
-              <p style={{ fontSize: '15px', fontWeight: 700, color: '#e5e5e5', margin: '0 0 6px' }}>{lessonTitle}</p>
-              <p style={{ fontSize: '12px', color: '#777', margin: 0 }}>
+              {/* Title + section are already shown in the lesson bar above, so only add what is new here */}
+              <p style={{ fontSize: '13px', color: '#9a9a9a', margin: 0 }}>
                 Хичээл {lessonPosition}{instructorName ? ` · Багш: ${instructorName}` : ''}
               </p>
             </div>
