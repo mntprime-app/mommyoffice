@@ -1,6 +1,6 @@
 'use client';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type QuickRange = 'today' | '7d' | '30d' | 'month' | 'all';
 
@@ -41,13 +41,34 @@ export function OrdersFilters() {
       if (v === null || v === '' || v === 'all') params.delete(k);
       else params.set(k, v);
     });
-    router.push(`${pathname}?${params.toString()}`);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }, [router, pathname, sp]);
 
   const currentFrom = sp.get('from') || '';
   const currentTo = sp.get('to') || '';
   const currentStatus = sp.get('status') || 'all';
   const currentQ = sp.get('q') || '';
+
+  // S66: search box keeps its own local text (instant typing) and updates the URL
+  // only after a short pause. Previously every keystroke did router.push -> full
+  // server re-render, and the URL-bound value made typed letters lag and vanish.
+  const [qText, setQText] = useState(currentQ);
+  const lastUrlQ = useRef(currentQ);
+  useEffect(() => {
+    // URL changed from outside (e.g. "Цэвэрлэх") -> mirror it into the box
+    if (currentQ !== lastUrlQ.current) {
+      lastUrlQ.current = currentQ;
+      setQText(currentQ);
+    }
+  }, [currentQ]);
+  useEffect(() => {
+    if (qText === lastUrlQ.current) return;
+    const t = setTimeout(() => {
+      lastUrlQ.current = qText;
+      set({ q: qText.trim() || null });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [qText, set]);
 
   // Detect which quick range is active
   const activeQuick = (() => {
@@ -116,8 +137,8 @@ export function OrdersFilters() {
 
       {/* Search */}
       <input
-        type="text" placeholder="Нэр эсвэл и-мэйл хайх…" value={currentQ}
-        onChange={e => set({ q: e.target.value || null })}
+        type="text" placeholder="Нэр эсвэл и-мэйл хайх…" value={qText}
+        onChange={e => setQText(e.target.value)}
         style={{ flex: 1, minWidth: '180px', padding: '6px 12px', borderRadius: '7px', border: '1px solid #2a2a2a', background: '#111', color: '#e5e5e5', fontSize: '13px', outline: 'none' }}
       />
 
