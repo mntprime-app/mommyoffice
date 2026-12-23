@@ -41,6 +41,52 @@ All four hero pages (Нүүр, Нийтлэл, Сургалт, Кино & Вид
 
 ---
 
+## BORDER-RADIUS TOKEN SYSTEM (Locked S64 — 2026-12-03)
+
+Canonical border-radius values for all MommyOffice components. Apply consistently — mismatched radii violate this standard.
+
+| Component type | Value |
+|----------------|-------|
+| Cards / card containers | `10px` |
+| Inline tags, badges, pills | `4px` |
+| Nav / filter pills | `20px` |
+| CTA buttons | `6–10px` |
+| Status badge flush to image bottom | `4px 4px 0 0` (top corners only; bottom flush with image) |
+
+**Netflix bottom-flush badge pattern:**
+```jsx
+<span style={{
+  position: 'absolute', bottom: 0,
+  left: '50%', transform: 'translateX(-50%)',
+  borderRadius: '4px 4px 0 0',
+  // no boxShadow, no opacity wrapper
+}}>ТУН УДАХГҮЙ</span>
+```
+
+---
+
+## MOBILE COURSE CARD BADGE STANDARD (Locked S64 — 2026-12-03)
+
+On mobile (`max-width: 767px`), course card overlays must follow the Netflix pattern:
+
+| Element | Mobile behavior |
+|---------|----------------|
+| Status badge (ТУН УДАХГҮЙ / ШИЛДЭГ) | Bottom-centered flush: `bottom: 0`, `left: 50%`, `transform: translateX(-50%)`, `borderRadius: '4px 4px 0 0'` |
+| Category overlay badge | Hidden via `.mo-card-cat-badge { display: none !important }` |
+| Category pill | Card body only — teal CategoryBadge styling: `color: '#00B5AD'`, `background: 'rgba(0,181,173,0.12)'`, `border: '1px solid rgba(0,181,173,0.35)'`, `borderRadius: '4px'` |
+| Discount percentage | Card body price row (not thumbnail overlay) |
+
+**CSS class pattern:**
+```css
+@media (max-width: 767px) {
+  .mo-card-cat-badge { display: none !important; }
+  .mo-card-status-overlay { display: none !important; }
+  .mo-card-meta-row { display: flex !important; }
+}
+```
+
+---
+
 ## HERO VIDEO ARCHITECTURE — Poster Cover Mode (MANDATORY)
 
 **The hero section is ALWAYS a static cover image. Never embed a YouTube iframe
@@ -1940,7 +1986,77 @@ cf-key.txt
 
 ---
 
+## BUG-107 — FROM_EMAIL=@gmail.com causes DMARC rejection — ALL emails silently dropped by Gmail (FIXED 2026-11-29, Session 63)
+
+**Severity:** Critical (P0) — ALL transactional emails to Gmail recipients were silently rejected since launch
+
+**Symptom:** Every email sent by MommyOffice (QPay confirmation, auth OTP, purchase receipt, abandoned cart, advertise contact) arrived at Brevo with status `sent` but was immediately followed by an `error` event. Gmail recipients never received any email.
+
+**Root cause:** `FROM_EMAIL=info.mommyoffice@gmail.com` was set in Vercel env vars. Gmail enforces DMARC policy `p=reject` for all `@gmail.com` addresses — any email claiming `@gmail.com` origin that was not routed through Google's mail servers is rejected. MommyOffice emails are sent via Brevo SMTP, not Google, so every email failed authentication.
+
+**Fix:** Changed `FROM_EMAIL` from `info.mommyoffice@gmail.com` to `noreply@mommyoffice.com`:
+- `.env.local` updated locally
+- Vercel env var patched via API (session 63)
+- `noreply@mommyoffice.com` is an active Brevo-verified sender; `mommyoffice.com` domain is authenticated+verified in Brevo since Sep 17, 2026
+
+**Verification:** Two test emails to `mntprime.marketing@gmail.com` landed in Primary inbox immediately after fix.
+
+**Files:** `.env.local` (local), Vercel env vars (production)
+
+**Commit:** No code change required — env var only
+
+---
+
+## BUG-108 — Mongolian Cyrillic glyphs (ү, ө) broken in all email templates (FIXED 2026-11-29, Session 63)
+
+**Severity:** Medium (P2) — visual quality issue, characters render as boxes/incorrect glyphs
+
+**Symptom:** Characters ү, ő and other Mongolian Cyrillic letters in email subject lines and body text displayed as incorrect glyphs in email clients.
+
+**Root cause:** All 4 Brevo email HTML templates used font stack `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`. None of these fonts include Mongolian Cyrillic glyph coverage for ү, ő.
+
+**Fix (commit `b4db3d2`):** Added `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,700;0,800&display=swap" rel="stylesheet">` to `<head>` of all 4 email templates. Changed font stack to `'Noto Sans', Arial, Tahoma, sans-serif`. Noto Sans has full Mongolian Cyrillic coverage.
+
+**Files:**
+- `src/lib/email-abandoned-cart.ts`
+- `src/app/api/auth/send-code/route.ts`
+- `src/app/api/qpay/check/route.ts`
+- `src/app/api/advertise/contact/route.ts`
+
+Note: `src/app/api/purchase/route.ts` already used `Arial, sans-serif` — not affected.
+
+---
+
 ## SESSION CLOSE LOG
+
+---
+
+### Session 64 Close — 2026-12-03
+
+**Type:** UX/Mobile Polish session. 3 code commits.
+
+**Commits:** `465b906`, `8ec51c0`, `176300e`
+
+**Standards added:**
+- Border-radius token system locked (cards `10px`, tags `4px`, nav pills `20px`, CTA `6–10px`, bottom-flush badge `4px 4px 0 0`)
+- Mobile card badge pattern: status badge → Netflix bottom-flush, category → card body only on mobile
+- Sticky bar buttons: height locked to `46px` via flex + explicit height (never padding-based)
+- Carousel card width on mobile: `60vw`, min `200px`, max `260px`
+- Discount % location: card body price row (not thumbnail overlay)
+
+**Bugs fixed:** None formally logged (all UX polish, no regressions)
+
+---
+
+### Session 63 Close — 2026-11-29
+
+**Type:** Infrastructure + bug fix session. 1 code commit.
+
+**Commits:** `b4db3d2`
+
+**Bugs fixed:** BUG-107 (DMARC), BUG-108 (Mongolian font)
+
+**Infrastructure:** cron-job.org scheduler created for `/api/cron/abandoned-cart`, every 1 hour, Asia/Ulaanbaatar
 
 ---
 
@@ -2022,3 +2138,69 @@ S49 listed `articles_footer` and `article_body_mobile` as ХООСОН. **Correc
 #### Bug fixed: courses_sidebar type prop
 `src/app/[locale]/courses/page.tsx` — was `type="footer"` (minHeight 80px), fixed to `type="sidebar"` (minHeight 250px). Correct for 300×250 slot.
 
+
+---
+
+## BUG-109 — "This page couldn't load" after every successful QPay payment: hook after early returns in CheckoutView (FIXED 2026-12-24, Session 66)
+
+**Severity:** High (P1) — every buyer saw an error page at the moment of payment success (payment, enrolment and email still worked).
+
+**Symptom:** After paying in the bank app and returning, the checkout showed Next.js's built-in "This page couldn't load" (Reload/Back). Initially misdiagnosed as a Messenger/in-app-browser or `target="_blank"` problem.
+
+**Root cause:** `src/components/ui/CheckoutView.tsx` had a `useEffect` (success-screen auto-redirect, added in `a3125fe`, 2026-09-18) placed after `if (step==='form') return` and `if (step==='qr') return`. On the success render React ran more hooks than on the previous render and threw "Rendered more hooks than during the previous render". Reproduced with the real component in a jsdom harness; old code throws, fixed code reaches success.
+
+**Fix (`2bddc22`):** moved the effect above all early returns; added `src/app/error.tsx` and `src/app/global-error.tsx` (Mongolian, Reload + "Миний хичээлүүд"). Confirmed on a real phone in Chrome.
+
+**Standard:** never place a hook after a conditional `return`. `BulkCheckoutView` and `ResumeCheckoutView` were checked and are clean.
+
+---
+
+## BUG-110 — Duplicate welcome emails / duplicate access tokens (FIXED 2026-12-24, Session 66)
+
+**Severity:** Medium (P2). One purchase produced 9+ identical "Таны сургалт бэлэн боллоо" emails.
+
+**Root cause:** the checkout polled `/api/qpay/check` every 3s with a stale `checking` state captured in the `setInterval` closure, so requests overlapped; each one granted access and emailed.
+
+**Fix (`8895303`):** atomic claim in `/api/qpay/check` (`update mo_orders set status='paid' ... where id=? and status != 'paid' returning id`); only the winner runs the grant + email, losers return the existing access URL. Client guard uses `useRef`. Verified: one email on the next purchase. `ResumeCheckoutView` still has the stale-closure poll (harmless now, P3).
+
+---
+
+## BUG-106 UPDATE — QPay callback now implemented (2026-12-24, Session 66)
+
+`src/app/api/qpay/callback/route.ts` (commit `5c0244b`): GET + POST, takes `order_id`, re-asks QPay through the unchanged `/api/qpay/check`, returns 200 `SUCCESS` (also for unknown orders) or 500 `RETRY` on a transient failure. It never trusts callback contents. **Never rename or break this route** (invoices already send it as `callback_url`). Live check pending: open `/api/qpay/callback?order_id=test`, expect `SUCCESS`.
+
+---
+
+## BUG-111 — Admin "Цуцлах" (revoke access) left duplicate tokens and the enrollment row (FIXED 2026-12-24, Session 66)
+
+**Severity:** Medium (P2). `revokeAccessGrant` deleted a single `mo_access_tokens` row; duplicate tokens (BUG-110) and the `mo_enrollments` fallback kept the student enrolled, so rows reappeared after refresh.
+
+**Fix (`ed35d17`):** revoke deletes all tokens for that email+course and the matching `mo_enrollments` row; the page reloads the list. Post-deploy test on `amaraa@gmail.com` still to be confirmed by Amaraa. Use only on grants that must be cancelled; never on paid customers without explicit written instruction.
+
+---
+
+## BUG-112 — Admin orders search box lagging and dropping letters (FIXED 2026-12-24, Session 66)
+
+**Severity:** Low (P3). `OrdersFilters.tsx` bound the input to the URL and called `router.push` on every keystroke (full server re-render).
+
+**Fix (`c2a6053`):** local state, 400 ms debounce, `router.replace`. Standard: never bind a text input directly to server-rendered URL state without debouncing.
+
+---
+
+## BUG-113 — Bank deep-links opened with `target="_blank"` (HARDENED 2026-12-24, Session 66)
+
+`CheckoutView` and `BulkCheckoutView` bank links now open in the same tab, and the checkout checks payment immediately on `visibilitychange` / `focus` / `pageshow` (phones pause timers while the bank app is in front). An amber in-app-browser notice (`InAppBrowserNotice`) appears in Messenger/Facebook/Instagram/TikTok WebViews. This was not the cause of BUG-109 but is sound hardening.
+
+---
+
+### Session 66 Close — 2026-12-24
+
+**Type:** Feature + live payment incident. 19 commits `82239b1` → `c2a6053`.
+
+**Bugs:** BUG-109 (hook crash), BUG-110 (duplicate emails), BUG-106 callback implemented, BUG-111 (revoke), BUG-112 (search lag), BUG-113 (deep links).
+
+**Standards added:** (1) No hooks after conditional returns. (2) Payment confirmation must be idempotent (atomic claim before any grant/email). (3) Debounce text inputs that drive server-rendered URL state. (4) Before touching checkout/QPay, read registry + session notes and audit every entry point (Checkout, Bulk, Resume) in one pass. (5) New tables: RLS on, no policies, revoke anon/authenticated, service-role routes only.
+
+**New tables (all additive, prod):** `mo_discussion_settings`, `mo_discussion_posts`, `mo_course_handouts`, `mo_lesson_notes`, `mo_course_features`.
+
+---

@@ -11,6 +11,46 @@
 
 ## Session Log
 
+### Session 66 — 2026-12-22 → 2026-12-24 — Course Q&A / Handouts / Teacher Notes + Live Payment Incident
+
+**Commits:** `82239b1` · `5922633` · `056ad60` · `1a11f88` · `1035a19` · `c617207` · `c7bc21d` · `6b3936f` · `30453f5` · `8b7b54d` · `1dd20e8` · `915e0d0` · `8af687e` · `5c0244b` · `8895303` · `ed35d17` · `7ad59fd` · `2bddc22` · `c2a6053`
+
+**Focus:** (1) Shipped course Q&A (Асуулт & Хариулт), Гарын авлага, Тэмдэглэл per lesson, per-course teacher switches and admin moderation; 5 additive tables, RLS deny-all, all live and tested on phone + desktop. (2) The Үл хөдлөх AI course went live (₮15,000); real test purchases exposed payment bugs. Root causes: **hook-order crash in `CheckoutView.tsx`** (a `useEffect` after early returns, since 18 Sep) showing Next.js "This page couldn't load" at the moment of payment success; **duplicate welcome emails** (overlapping polls each granted/emailed, fixed with an atomic claim in `/api/qpay/check`); **`/api/qpay/callback` was missing** (added); admin **Цуцлах** left duplicate tokens + enrollment (fixed); orders search lag (fixed). Added Mongolian `error.tsx` / `global-error.tsx`. All three pending orders reviewed: none were lost customers. Lesson: read registry/session notes and audit every checkout entry point before patching.
+
+**Session note:** `docs/sessions/SESSION_NOTES_2026_12_22_S66.md`
+
+---
+
+### Session 65 — 2026-12-08 — Admin Welcome Email Access Flow Fix
+
+**Commits:** `3f75d58`
+
+**Focus:** Bug investigation and fix for the admin-granted course access email flow. Root cause: "Сургалт үзэх →" button in the admin welcome email (`grantCourseAccess` in `actions/admin.ts`) was linking to `/mn/courses` (public catalog) instead of `/mn/access?email=...` (OTP sign-in with pre-filled email). Post-fix, the button now lands the recipient directly on the OTP verification page with their email pre-filled — matching the same pattern already used in the QPay post-purchase email. Also improved the `/mn/my-courses` empty state: replaced "Сургалтуудыг үзэх" (dead end) with "Өөр и-мэйлээр нэвтрэх →" so users landed on the wrong account have a clear escape. Verified end-to-end: email received, button clicked, `/mn/access?email=infoboonza%40gmail.com` loaded correctly with email pre-filled.
+
+**Session note:** `docs/sessions/SESSION_NOTES_2026_12_08_S65.md`
+
+---
+
+### Session 64 — 2026-12-03 — Mobile Card UX Polish: Netflix Badge + Unified Border-Radius + Sticky Bar Fix
+
+**Commits:** `465b906` · `8ec51c0` · `176300e` · `e077648` · `4cd5ad5`
+
+**Focus:** Three UX polish workstreams, all mobile-first. (1) **Mobile sticky checkout bar equal-height fix** — "Худалдан авах" and "Сагсанд" buttons were unequal height due to `display: 'block'` causing text wrap and padding-based height. Fixed via `display: 'flex'`, `height: '46px'`, `whiteSpace: 'nowrap'` on both buttons — height now locked at exactly 46px regardless of text. (2) **Mobile course card badge cleanup** — /mn/courses mobile cards showed truncated overlay badges ("ХУВИЙН Х..." cut off alongside ТУН УДАХГҮЙ). Applied Netflix-style bottom-flush status badge: `bottom: 0`, centered, `borderRadius: '4px 4px 0 0'`; category badge moved to card body below thumbnail in teal CategoryBadge style; discount % moved from thumbnail → price row in card body; CSS class pattern hides all overlays on mobile. Same pattern applied to homepage (/mn) carousel cards. (3) **Border-radius token system locked** — canonical values: cards `10px`, tags `4px`, nav pills `20px`, CTA `6–10px`, bottom-flush badge `4px 4px 0 0`. Homepage carousel cards widened to `60vw` (was `45vw`) to fit price row content. All design decisions documented in `registry.md`. Two additional fixes: (4) `objectFit: 'contain'` → `'cover'` on courses thumbnails eliminating gray letterbox bands (`e077648`). (5) Courses thumbnail container changed from fixed `height: 175px` to `aspectRatio: '16/9'` matching homepage — removes hacky `height: 120px` mobile override that was creating a portrait container for landscape images, cropping embedded text (`4cd5ad5`).
+
+**Session note:** `docs/sessions/SESSION_NOTES_2026_12_03_S64.md`
+
+---
+
+### Session 63 — 2026-11-29 — Abandoned Cart Scheduler + DMARC Email Fix + Mongolian Font Fix
+
+**Commits:** `b4db3d2` — fix: FROM_EMAIL → noreply@mommyoffice.com + Noto Sans font for all email templates
+
+**Focus:** Three critical fixes. (1) **cron-job.org scheduler** — root cause for abandoned cart reminders never sending: `vercel.json` has no Vercel Cron defined, cron-job.org had never been configured. Created job: POST `https://mommyoffice.com/api/cron/abandoned-cart` every 1 hour with `x-cron-secret` header, Asia/Ulaanbaatar timezone. Live and enabled. (2) **DMARC rejection bug (BUG-107)** — discovered ALL MommyOffice emails were silently rejected by Gmail because `FROM_EMAIL=info.mommyoffice@gmail.com` violates Gmail's DMARC policy (p=reject). Fixed: `FROM_EMAIL` updated to `noreply@mommyoffice.com` in both `.env.local` and Vercel env vars (updated via API). `noreply@mommyoffice.com` is an active Brevo-verified sender; `mommyoffice.com` domain authenticated in Brevo since Sep 2026. Test emails confirmed landing in Primary inbox. (3) **Mongolian Cyrillic font fix (BUG-108)** — all 4 Brevo email templates used `-apple-system, BlinkMacSystemFont, Roboto` which has no glyphs for ү, ő. Fixed: added Noto Sans (Google Fonts) `<link>` + changed font stack to `'Noto Sans', Arial, Tahoma, sans-serif` in `email-abandoned-cart.ts`, `send-code/route.ts`, `qpay/check/route.ts`, `advertise/contact/route.ts`. Font rendering verified via Gmail test.
+
+**Session note:** `docs/sessions/SESSION_NOTES_2026_11_29_S63.md`
+
+---
+
 ### Session 61 — 2026-11-21 — МОНГОЛЫН ХАТАН Content Series + Indirect Advertise Strategy
 
 **Commits:** None (strategy + content session)
