@@ -2195,11 +2195,11 @@ S49 listed `articles_footer` and `article_body_mobile` as ХООСОН. **Correc
 
 ### Session 66 Close — 2026-12-24
 
-**Type:** Feature + live payment incident. 19 commits `82239b1` → `c2a6053`.
+**Type:** Feature + live payment incident. 21 commits `82239b1` → `ec8e75b`.
 
 **Bugs:** BUG-109 (hook crash), BUG-110 (duplicate emails), BUG-106 callback implemented, BUG-111 (revoke), BUG-112 (search lag), BUG-113 (deep links).
 
-**Standards added:** (1) No hooks after conditional returns. (2) Payment confirmation must be idempotent (atomic claim before any grant/email). (3) Debounce text inputs that drive server-rendered URL state. (4) Before touching checkout/QPay, read registry + session notes and audit every entry point (Checkout, Bulk, Resume) in one pass. (5) New tables: RLS on, no policies, revoke anon/authenticated, service-role routes only.
+**Standards added:** (1) No hooks after conditional returns. (2) Payment confirmation must be idempotent (atomic claim before any grant/email). (3) Debounce text inputs that drive server-rendered URL state. (4) Before touching checkout/QPay, read registry + session notes and audit every entry point (Checkout, Bulk, Resume) in one pass. (5) New tables: RLS on, no policies, revoke anon/authenticated, service-role routes only. (6) Before any checkout change run `npm run lint:hooks` and `npm run test:checkout` (added `ec8e75b`, dev-only) and show the results. (7) Open P1: `next@16.3.2` critical advisory (fix 16.5.3), pre-existing; do not upgrade without approval + full test.
 
 **New tables (all additive, prod):** `mo_discussion_settings`, `mo_discussion_posts`, `mo_course_handouts`, `mo_lesson_notes`, `mo_course_features`.
 
