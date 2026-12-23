@@ -453,6 +453,12 @@ export function CoursePlayer({
             width: 100% !important;
             overflow: visible !important;
           }
+          /* S66: keep the video pinned under the 52px top bar while Q&A / notes / handouts scroll (Udemy/YouTube mobile pattern) */
+          .mo-player-video > div:first-child {
+            position: sticky !important;
+            top: 52px;
+            z-index: 40;
+          }
           .mo-curriculum {
             display: none !important;
             width: 100% !important;
