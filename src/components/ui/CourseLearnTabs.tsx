@@ -161,6 +161,10 @@ export function CourseLearnTabs({
           .mo-tabstrip { padding: 0 4px !important; gap: 0 !important; }
           .mo-tab { padding: 12px 9px !important; font-size: 12px !important; }
           .mo-panels--overview { display: none !important; }
+          /* Form: button first (full width, one line, 44px touch target), hint underneath */
+          .mo-qa-actions { flex-direction: column-reverse !important; align-items: stretch !important; gap: 8px !important; }
+          .mo-qa-submit { width: 100% !important; height: 44px; font-size: 14px !important; padding: 0 16px !important; }
+          .mo-qa-hint { text-align: center; }
           .mo-lbl-full { display: none; }
           .mo-lbl-short { display: inline; }
         }
@@ -326,15 +330,16 @@ function DiscussionPanel({ slug, mode, lessonKey, lessonTitle }: {
             placeholder={`"${lessonTitle}" хичээлийн талаар асуух зүйлээ бичнэ үү...`}
             aria-label="Асуулт" style={{ ...input, resize: 'vertical' }}
           />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '10px' }}>
-            <span style={{ fontSize: '11px', color: '#666' }}>
+          <div className="mo-qa-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '10px' }}>
+            <span className="mo-qa-hint" style={{ fontSize: '11px', color: '#666' }}>
               Холбоос (линк) оруулахыг зөвшөөрөхгүй · {text.length}/1500
             </span>
             <button
-              type="button" disabled={posting}
+              type="button" disabled={posting} className="mo-qa-submit"
               onClick={async () => { if (await submit(null, text)) setText(''); }}
               style={{
                 padding: '8px 18px', borderRadius: '8px', border: 'none', fontSize: '13px', fontWeight: 700,
+                whiteSpace: 'nowrap', flexShrink: 0,
                 background: TEAL, color: '#fff', cursor: posting ? 'wait' : 'pointer', opacity: posting ? 0.7 : 1,
               }}
             >
