@@ -60,10 +60,15 @@ export function CourseLearnTabs({
   const [qaMode, setQaMode] = useState<'off' | 'open' | 'locked'>('off');
   const [handouts, setHandouts] = useState<Handout[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [overviewOn, setOverviewOn] = useState(true);   // teacher switch; default on
 
   // One-time capability probe. Any failure => features stay hidden.
   useEffect(() => {
     let cancelled = false;
+    fetch(`/api/courses/${encodeURIComponent(slug)}/features`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { overview?: boolean }) => { if (!cancelled && d.overview === false) setOverviewOn(false); })
+      .catch(() => { /* keep default (on) */ });
     fetch(`/api/courses/${encodeURIComponent(slug)}/notes`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: { notes?: Record<string, string> }) => { if (!cancelled && d.notes && typeof d.notes === 'object') setNotes(d.notes); })
@@ -87,10 +92,16 @@ export function CourseLearnTabs({
   const hasNote = lessonNote.length > 0;
   if (!hasQa && !hasHandouts && Object.keys(notes).length === 0) return null;
 
-  // If the active tab is no longer available, fall back to overview.
-  const effective: LearnTab =
-    (activeTab === 'qa' && !hasQa) || (activeTab === 'handouts' && !hasHandouts) || (activeTab === 'notes' && !hasNote)
-      ? 'overview' : activeTab;
+  // If the active tab is no longer available, fall back to overview (or, if the teacher switched
+  // overview off, to the first tab that exists).
+  const available: LearnTab[] = [
+    ...(overviewOn ? ['overview' as LearnTab] : []),
+    ...(hasNote ? ['notes' as LearnTab] : []),
+    ...(hasQa ? ['qa' as LearnTab] : []),
+    ...(hasHandouts ? ['handouts' as LearnTab] : []),
+  ];
+  const effective: LearnTab = available.includes(activeTab) ? activeTab : (available[0] ?? 'overview');
+  if (available.length === 0) return null;
 
   const tabBtn = (id: LearnTab | 'content', label: string, active: boolean, className: string, onClick: () => void, short?: string) => (
     <button
@@ -118,7 +129,7 @@ export function CourseLearnTabs({
         overflowX: 'auto',
       }}>
         {tabBtn('content', 'Агуулга', curriculumOpen, 'mo-tab--mobile-only', onToggleCurriculum)}
-        {tabBtn('overview', 'Хичээлийн тайлбар', effective === 'overview' && !curriculumOpen, 'mo-tab--desktop-only', () => onSelectTab('overview'))}
+        {overviewOn && tabBtn('overview', 'Хичээлийн тайлбар', effective === 'overview' && !curriculumOpen, 'mo-tab--desktop-only', () => onSelectTab('overview'))}
         {hasNote && tabBtn('notes', 'Тэмдэглэл', effective === 'notes' && !curriculumOpen, '', () => onSelectTab('notes'))}
         {hasQa && tabBtn('qa', 'Асуулт & Хариулт', effective === 'qa' && !curriculumOpen, '', () => onSelectTab('qa'), 'Асуулт')}
         {hasHandouts && tabBtn('handouts', 'Гарын авлага', effective === 'handouts' && !curriculumOpen, '', () => onSelectTab('handouts'))}
@@ -127,7 +138,7 @@ export function CourseLearnTabs({
       {/* Panels (hidden on mobile while the curriculum drawer is open) */}
       {!curriculumOpen && (
         <div className={effective === 'overview' ? 'mo-panels mo-panels--overview' : 'mo-panels'} style={{ padding: '16px 20px 24px' }}>
-          {effective === 'overview' && (
+          {effective === 'overview' && overviewOn && (
             <div className="mo-panel-overview">
               {/* Title + section are already shown in the lesson bar above, so only add what is new here */}
               <p style={{ fontSize: '13px', color: '#9a9a9a', margin: 0 }}>

@@ -262,6 +262,39 @@ export async function updateHandout(id: string, patch: { title?: string; isActiv
   } catch (e) { return fail(e); }
 }
 
+// ── Per-course tab switches (Суралцагчид харагдах хэсгүүд) ───────────────────
+
+export async function getCourseFeaturesAdmin(courseId: string) {
+  try {
+    await assertAdmin();
+    const supabase = await createAdminClient();
+    const { data: s } = await supabase.from('mo_discussion_settings').select('mode').eq('course_id', String(courseId)).maybeSingle();
+    const { data, error } = await supabase.from('mo_course_features')
+      .select('handouts_enabled, notes_enabled, overview_enabled').eq('course_id', String(courseId)).maybeSingle();
+    return {
+      migrated: !error,
+      qaMode: ((s?.mode as Mode) ?? 'off') as Mode,
+      handouts: data ? data.handouts_enabled !== false : true,
+      notes: data ? data.notes_enabled !== false : true,
+      overview: data ? data.overview_enabled !== false : true,
+    };
+  } catch (e) { return { error: fail(e).error, migrated: false, qaMode: 'off' as Mode, handouts: true, notes: true, overview: true }; }
+}
+
+/** key: 'handouts' | 'notes' | 'overview'. Q&A uses setDiscussionMode. */
+export async function setCourseFeature(courseId: string, key: 'handouts' | 'notes' | 'overview', value: boolean) {
+  try {
+    await assertAdmin();
+    const col = { handouts: 'handouts_enabled', notes: 'notes_enabled', overview: 'overview_enabled' }[key];
+    if (!col) return { error: 'Буруу сонголт' };
+    const supabase = await createAdminClient();
+    const { error } = await supabase.from('mo_course_features')
+      .upsert({ course_id: String(courseId), [col]: !!value, updated_at: new Date().toISOString() }, { onConflict: 'course_id' });
+    if (error) return fail(error.message);
+    return { success: true as const };
+  } catch (e) { return fail(e); }
+}
+
 // ── Teacher notes (Тэмдэглэл) per lesson ────────────────────────────────────
 
 /** Lesson list for the notes picker. READ-ONLY on mo_courses; key logic mirrors CoursePlayer. */

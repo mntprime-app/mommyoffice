@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { resolveCourse, hasCourseAccess, getSessionEmail } from '@/lib/discussion';
+import { getCourseFeatures } from '@/lib/courseFeatures';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
@@ -29,6 +30,9 @@ export async function GET(
   }
 
   try {
+    if (!(await getCourseFeatures(supabase, course.id)).handouts) {
+      return NextResponse.json({ handouts: [] }, { headers: NO_STORE });   // teacher switched the tab off
+    }
     const { data, error } = await supabase
       .from('mo_course_handouts')
       .select('id, title, kind, file_name, file_size')

@@ -5,6 +5,7 @@ import { getCourseById, updateCourse, deleteCourseById, getInstructors, saveCour
 import { CoverImageSection } from '@/components/ui/CoverImagePicker';
 import VideoTUSUploader from '@/components/ui/VideoTUSUploader';
 import { CourseHandoutsManager } from '@/components/admin/CourseHandoutsManager';
+import { CourseFeaturesPanel } from '@/components/admin/CourseFeaturesPanel';
 import { CourseLessonNotesManager } from '@/components/admin/CourseLessonNotesManager';
 
 const CATEGORIES = ['Хоол', 'Гоо сайхан', 'Эрүүл мэнд', 'Бизнес', 'Гэр бүл', 'Хувийн хөгжил', 'Дизайн'];
@@ -796,6 +797,7 @@ export default function EditCoursePage() {
       </form>
 
       {/* S66: Гарын авлага (handouts) — self-contained, outside the course form */}
+      <CourseFeaturesPanel courseId={id} />
       <CourseHandoutsManager courseId={id} />
       <CourseLessonNotesManager courseId={id} />
     </div>

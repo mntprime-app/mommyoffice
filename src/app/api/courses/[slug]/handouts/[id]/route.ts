@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { resolveCourse, hasCourseAccess, getSessionEmail } from '@/lib/discussion';
+import { getCourseFeatures } from '@/lib/courseFeatures';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
@@ -30,6 +31,10 @@ export async function GET(
   if (!course) return NextResponse.json({ error: 'Олдсонгүй' }, { status: 404, headers: NO_STORE });
   if (!(await hasCourseAccess(supabase, course.id, email))) {
     return NextResponse.json({ error: 'Энэ сургалтад бүртгэлгүй байна' }, { status: 403, headers: NO_STORE });
+  }
+
+  if (!(await getCourseFeatures(supabase, course.id)).handouts) {
+    return NextResponse.json({ error: 'Олдсонгүй' }, { status: 404, headers: NO_STORE });   // tab switched off
   }
 
   const { data: h } = await supabase

@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { resolveCourse, hasCourseAccess, getSessionEmail } from '@/lib/discussion';
+import { getCourseFeatures } from '@/lib/courseFeatures';
 
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
@@ -25,6 +26,7 @@ export async function GET(
     return NextResponse.json({ error: 'Энэ сургалтад бүртгэлгүй байна' }, { status: 403, headers: NO_STORE });
   }
   try {
+    if (!(await getCourseFeatures(supabase, course.id)).notes) return NextResponse.json({ notes: {} }, { headers: NO_STORE });
     const { data, error } = await supabase.from('mo_lesson_notes').select('lesson_key, body').eq('course_id', course.id);
     if (error) return NextResponse.json({ notes: {} }, { headers: NO_STORE });
     const notes: Record<string, string> = {};
