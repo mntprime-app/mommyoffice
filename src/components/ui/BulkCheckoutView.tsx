@@ -300,7 +300,7 @@ export function BulkCheckoutView({ locale, courses }: BulkCheckoutViewProps) {
               <p style={{ fontSize: '11px', color: '#555', margin: '0 0 10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.4px' }}>Банкны аппаас нэвтрэх (гар утас)</p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {deepLinks.map((dl) => (
-                  <a key={dl.name} href={dl.link} target="_blank" rel="noopener noreferrer"
+                  <a key={dl.name} href={dl.link} rel="noopener noreferrer"
                     style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 10px', borderRadius: '8px', background: '#1e1e1e', border: '1px solid #2a2a2a', textDecoration: 'none', fontSize: '11px', color: '#777', fontWeight: 500 }}>
                     {dl.logo && <img src={dl.logo} alt={dl.name} style={{ width: '18px', height: '18px', borderRadius: '4px' }} />}
                     {dl.name}
@@ -321,7 +321,7 @@ export function BulkCheckoutView({ locale, courses }: BulkCheckoutViewProps) {
             <p style={{ fontSize: '11px', color: '#555', textAlign: 'center', margin: '0 0 14px' }}>Аппаа нээгээд нэхэмжлэлийг баталгаажуулна уу</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
               {deepLinks.map((dl) => (
-                <a key={dl.name} href={dl.link} target="_blank" rel="noopener noreferrer"
+                <a key={dl.name} href={dl.link} rel="noopener noreferrer"
                   style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '7px', padding: '12px 6px', borderRadius: '12px', background: '#242424', border: '1px solid #333', textDecoration: 'none', fontSize: '11px', color: '#ccc', fontWeight: 600, textAlign: 'center' }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = '#00B5AD'; e.currentTarget.style.background = 'rgba(0,181,173,0.08)'; }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = '#333'; e.currentTarget.style.background = '#242424'; }}
