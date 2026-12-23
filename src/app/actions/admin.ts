@@ -625,11 +625,30 @@ export async function grantCourseAccess(formData: {
 export async function revokeAccessGrant(tokenId: string) {
   await assertAdmin();
   const supabase = await createAdminClient();
+  // Revoke = remove ALL access for this email+course, not just one row.
+  // Duplicate tokens (old duplicate-poll race) and the mo_enrollments fallback
+  // would otherwise keep the student enrolled.
+  const { data: row, error: readErr } = await supabase
+    .from('mo_access_tokens')
+    .select('email, course_id')
+    .eq('id', tokenId)
+    .maybeSingle();
+  if (readErr) return { error: readErr.message };
+  if (!row) return { error: null }; // already gone
+
   const { error } = await supabase
     .from('mo_access_tokens')
     .delete()
-    .eq('id', tokenId);
-  return { error: error?.message || null };
+    .eq('email', row.email)
+    .eq('course_id', row.course_id);
+  if (error) return { error: error.message };
+
+  const { error: enrErr } = await supabase
+    .from('mo_enrollments')
+    .delete()
+    .eq('email', row.email)
+    .eq('course_id', String(row.course_id));
+  return { error: enrErr?.message || null };
 }
 
 // ─── ORDER MANAGEMENT ─────────────────────────────────────────────────────────

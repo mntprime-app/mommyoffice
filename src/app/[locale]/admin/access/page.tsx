@@ -85,7 +85,7 @@ export default function AdminAccessPage() {
     if (result.error) {
       alert(`Алдаа: ${result.error}`);
     } else {
-      setGrants((prev) => prev.filter((g) => g.id !== id));
+      await reload(); // all duplicate rows for this email+course are gone server-side
     }
     setRevoking(null);
   }
