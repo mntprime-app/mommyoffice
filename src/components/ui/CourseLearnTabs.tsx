@@ -92,7 +92,7 @@ export function CourseLearnTabs({
     (activeTab === 'qa' && !hasQa) || (activeTab === 'handouts' && !hasHandouts) || (activeTab === 'notes' && !hasNote)
       ? 'overview' : activeTab;
 
-  const tabBtn = (id: LearnTab | 'content', label: string, active: boolean, className: string, onClick: () => void) => (
+  const tabBtn = (id: LearnTab | 'content', label: string, active: boolean, className: string, onClick: () => void, short?: string) => (
     <button
       key={id}
       type="button"
@@ -107,7 +107,7 @@ export function CourseLearnTabs({
         borderBottom: active ? `2px solid ${TEAL}` : '2px solid transparent',
       }}
     >
-      {label}
+      {short ? (<><span className="mo-lbl-full">{label}</span><span className="mo-lbl-short">{short}</span></>) : label}
     </button>
   );
 
@@ -120,7 +120,7 @@ export function CourseLearnTabs({
         {tabBtn('content', 'Агуулга', curriculumOpen, 'mo-tab--mobile-only', onToggleCurriculum)}
         {tabBtn('overview', 'Хичээлийн тайлбар', effective === 'overview' && !curriculumOpen, 'mo-tab--desktop-only', () => onSelectTab('overview'))}
         {hasNote && tabBtn('notes', 'Тэмдэглэл', effective === 'notes' && !curriculumOpen, '', () => onSelectTab('notes'))}
-        {hasQa && tabBtn('qa', 'Асуулт & Хариулт', effective === 'qa' && !curriculumOpen, '', () => onSelectTab('qa'))}
+        {hasQa && tabBtn('qa', 'Асуулт & Хариулт', effective === 'qa' && !curriculumOpen, '', () => onSelectTab('qa'), 'Асуулт')}
         {hasHandouts && tabBtn('handouts', 'Гарын авлага', effective === 'handouts' && !curriculumOpen, '', () => onSelectTab('handouts'))}
       </div>
 
@@ -157,6 +157,13 @@ export function CourseLearnTabs({
 
       <style>{`
         .mo-tabstrip::-webkit-scrollbar { display: none; }
+        .mo-lbl-short { display: none; }
+        @media (max-width: 768px) and (orientation: portrait) {
+          .mo-tabstrip { padding: 0 4px !important; gap: 0 !important; }
+          .mo-tab { padding: 12px 9px !important; font-size: 12px !important; }
+          .mo-lbl-full { display: none; }
+          .mo-lbl-short { display: inline; }
+        }
         @media (min-width: 769px) { .mo-tab--mobile-only { display: none !important; } }
         @media (max-width: 768px) and (orientation: portrait) {
           .mo-tab--desktop-only { display: none !important; }
