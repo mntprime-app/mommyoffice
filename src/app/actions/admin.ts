@@ -585,6 +585,7 @@ export async function grantCourseAccess(formData: {
   if (dbError) return { error: dbError, updated: !!existing };
 
   // Optional welcome email via Brevo
+  let emailError: string | null = null;
   if (sendEmail) {
     try {
       const { data: courseRow } = await supabase
@@ -595,7 +596,7 @@ export async function grantCourseAccess(formData: {
       const courseTitle = courseRow?.title_mn || 'сургалт';
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com';
 
-      await fetch('https://api.brevo.com/v3/smtp/email', {
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
           'api-key': process.env.BREVO_API_KEY || '',
@@ -629,12 +630,25 @@ export async function grantCourseAccess(formData: {
           `,
         }),
       });
-    } catch {
+      if (!brevoRes.ok) {
+        // Surface Brevo's real reason (no secrets: only status + message text)
+        const raw = await brevoRes.text().catch(() => '');
+        let reason = raw.slice(0, 200);
+        try {
+          const j = JSON.parse(raw) as { message?: string };
+          if (j?.message) reason = j.message;
+        } catch { /* keep raw text */ }
+        emailError = `Brevo ${brevoRes.status}: ${reason || 'тодорхойгүй алдаа'}`;
+        console.error('[grantCourseAccess] Brevo send failed:', brevoRes.status, reason);
+      }
+    } catch (err) {
       // Email failure is non-fatal — access was already granted
+      emailError = `Сүлжээний алдаа: ${err instanceof Error ? err.message : 'тодорхойгүй'}`;
+      console.error('[grantCourseAccess] Brevo request threw:', err);
     }
   }
 
-  return { error: null, updated: !!existing };
+  return { error: null, updated: !!existing, emailError };
 }
 
 export async function revokeAccessGrant(tokenId: string) {

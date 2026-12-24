@@ -87,7 +87,12 @@ export default function AdminAccessPage() {
       setFormMsg({ type: 'err', text: result.error });
     } else {
       const verb = result.updated ? 'шинэчлэгдлээ' : 'нэмэгдлээ';
-      setFormMsg({ type: 'ok', text: `✅ Эрх амжилттай ${verb}. ${sendEmail ? 'И-мэйл илгээгдлээ.' : ''}` });
+      if (sendEmail && result.emailError) {
+        // Access IS granted, but the welcome email failed — show Brevo's real reason
+        setFormMsg({ type: 'err', text: `⚠️ Эрх ${verb}, гэхдээ и-мэйл илгээгдсэнгүй: ${result.emailError}` });
+      } else {
+        setFormMsg({ type: 'ok', text: `✅ Эрх амжилттай ${verb}. ${sendEmail ? 'И-мэйл илгээгдлээ.' : ''}` });
+      }
       const granted = email.trim().toLowerCase();
       setEmail('');
       setSearch(granted);          // show the just-granted row right away
