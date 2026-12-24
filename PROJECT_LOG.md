@@ -989,3 +989,27 @@ Alex, resume MommyOffice
 ```
 
 ---
+
+---
+
+### Session 66 Addendum — 2026-12-24 (post-close)
+
+**Type:** Production incident follow-up (turbo.shiny paid but unconfirmed, welcome-email links timing out). Six more commits after `8018182`: `a16f939`, `98e97a6`, `798d2d4`, `011a1fc`, `b376d8a`, `7148c92`, `a37d45b` — all pushed, all Ready on Vercel.
+
+**Bugs:** BUG-114 (resume page overwrote the QPay invoice id -> new table `mo_order_invoices`), BUG-115 (silent Brevo send errors), BUG-116 (shared-IP rate limit + wrong messages), BUG-117 (Brevo `r.mail.mommyoffice.com` link timeout -> plain-text address, tracked button removed).
+**Checks run before push:** `npm run lint:hooks` clean; `npm run test:checkout` PASS (checkout + new resume harness); `npm run build` OK.
+**Safety:** QPay callback route, atomic paid-claim, `Төлөгдсөн` orders, Brevo auth records, `.env.local`, `MC_ENCRYPTION_KEY` untouched.
+
+**Next session priorities:**
+1. Resume-link live test (2 rows in `mo_order_invoices`) and rate-limit message test on `/mn/access`.
+2. Send the Brevo support ticket (r.mail timeouts from Mongolia + disable link rewriting).
+3. Welcome-email redesign (link colour on dark card, spacing, branding).
+4. Loosen `verify-code` IP limit (10/15 min) for shared IPs.
+5. `next` 16.3.2 -> 16.5.3 critical advisory + `npm audit fix` (needs approval).
+6. Hard-bounced customer addresses in Brevo (5), 4 unanswered "Хичээлд нэвтрэх тусламж" customers, eBarimt, credential scrub in old session notes.
+
+**Next session start command:**
+```
+Alex, resume MommyOffice
+```
+

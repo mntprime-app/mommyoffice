@@ -2193,6 +2193,34 @@ S49 listed `articles_footer` and `article_body_mobile` as ХООСОН. **Correc
 
 ---
 
+## BUG-114 — Resume page overwrote `mo_orders.qpay_invoice_id` (FIXED 2026-12-24, Session 66, `b376d8a`)
+
+**Severity:** High (P1) — a customer who paid could look unpaid. Case: turbo.shiny@gmail.com paid ₮29,900 at 19:05; the 1h reminder's resume link (clicked 20:03) created a NEW QPay invoice and overwrote the stored invoice id, so `/api/qpay/check` and the admin "QPay шалгах" never saw the payment.
+**Fix:** new additive table `mo_order_invoices` (SQL: `docs/sql/mo_order_invoices_migration.sql`, run in prod). The resume page seeds it with the stored invoice, checks EVERY known invoice on QPay first (already paid -> no new invoice, `/api/qpay/check` grants), otherwise records the new invoice BEFORE updating `mo_orders`. If the history table cannot be written it refuses to create an invoice. `/api/qpay/check` now checks all invoices of the order (atomic claim and `/api/qpay/callback` untouched). `ResumeCheckoutView`: poll guard (`useRef`), `visibilitychange`/`focus`/`pageshow` instant check, "verifying" screen. Regression test: `tests/checkout/harness-resume.jsx` (part of `npm run test:checkout`).
+**Not recoverable:** invoices overwritten before this fix are not in the table (turbo.shiny was granted manually).
+
+---
+
+## BUG-115 — Welcome email failures were silent (FIXED 2026-12-24, Session 66, `98e97a6`)
+
+`grantCourseAccess` ignored Brevo's response (`res.ok` never checked) and swallowed errors, so `/admin/access` always said "И-мэйл илгээгдлээ". It now returns `emailError` (Brevo status + message, no secrets) and the page shows "⚠️ Эрх нэмэгдлээ, гэхдээ и-мэйл илгээгдсэнгүй: …". Access is still granted.
+
+---
+
+## BUG-116 — Login-code rate limit blocked shared mobile IPs; messages inaccurate (FIXED 2026-12-24, Session 66, `011a1fc`)
+
+`/api/auth/send-code`: per-IP limit was 5/15 min in a per-instance in-memory Map (carrier CGNAT IPs blocked many users). Now 30/15 min; per-email DB limit (3 per 5 min) kept. Distinct codes `rate_limit_ip` / `rate_limit_email` / `email_send_failed` with `retry_after`; `/access` shows accurate Mongolian messages (was "5 минут" for a 15-minute window) and the resend button no longer swallows errors. `rateLimit.checkRateLimit` returns an additive `retryAfter`. **Open:** `verify-code` is still 10/15 min per IP (same shared-IP risk).
+
+---
+
+## BUG-117 — Brevo click-tracking domain `r.mail.mommyoffice.com` times out (MITIGATED 2026-12-24, Session 66, `798d2d4` `7148c92` `a37d45b`)
+
+Brevo rewrites every `<a href>` in transactional email to `https://r.mail.mommyoffice.com/tr/cl/...`; from the founder's network in Mongolia that host times out (DNS and all Brevo auth records are correct; a click from turbo.shiny's network DID register, so it is network/route-specific). No per-message opt-out exists in `/v3/smtp/email` and no dashboard toggle (only support / Enterprise). **Mitigation:** plain-text address `mommyoffice.com/mn/access` (not an `<a>`, so not rewritten; Gmail auto-links it directly) in the purchase, login-code, reminder and welcome emails; the welcome email's tracked button was REMOVED and replaced by a teal callout box. Verified live on a real Gmail inbox. Auth records (TXT/DKIM/DMARC) were never touched. **Open:** send Brevo support the drafted ticket (timeouts from Mongolia + disable link rewriting); redesign the welcome email (link renders default blue on dark card).
+
+---
+
+---
+
 ### Session 66 Close — 2026-12-24
 
 **Type:** Feature + live payment incident. 21 commits `82239b1` → `ec8e75b`.
@@ -2204,3 +2232,11 @@ S49 listed `articles_footer` and `article_body_mobile` as ХООСОН. **Correc
 **New tables (all additive, prod):** `mo_discussion_settings`, `mo_discussion_posts`, `mo_course_handouts`, `mo_lesson_notes`, `mo_course_features`.
 
 ---
+
+---
+
+### Session 66 Addendum — 2026-12-24 (post-close)
+
+**Commits:** `a16f939` admin access search/order, `98e97a6` BUG-115, `798d2d4` + `7148c92` + `a37d45b` BUG-117, `011a1fc` BUG-116, `b376d8a` BUG-114. All pushed and Ready on Vercel.
+**New table (additive, prod):** `mo_order_invoices`.
+**Verified live:** `/api/qpay/callback?order_id=test` = SUCCESS; welcome email arrives with the new callout; grant list search works. **Not yet verified live:** resume-link test (open an unpaid order's resume link twice -> 2 rows in `mo_order_invoices`), rate-limit messages on `/mn/access`.
