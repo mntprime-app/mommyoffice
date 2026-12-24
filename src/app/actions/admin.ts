@@ -625,8 +625,8 @@ export async function grantCourseAccess(formData: {
                    style="display:inline-block;background:#00B5AD;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
                   Сургалт үзэх →
                 </a>
-                <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;line-height:1.6">
-                  Товч ажиллахгүй бол хөтөч рүүгээ энэ хаягийг бичнэ үү: <span style="color:#d1d5db">mommyoffice.com/mn/access</span>
+                <p style="margin:16px 0 0;font-size:14px;color:#d1d5db;line-height:1.6">
+                  Эсвэл энэ хаяг руу орно уу: <strong style="color:#ffffff">mommyoffice.com/mn/access</strong>
                 </p>
               </div>
             </div>
