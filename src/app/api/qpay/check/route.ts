@@ -71,6 +71,7 @@ async function sendWelcomeEmail(
           Хичээлдээ нэвтрэх →
         </a>
       </div>
+      <p style="font-size:12px;color:#6b7280;text-align:center;margin:0 0 24px;line-height:1.6;">Товч ажиллахгүй бол хөтөч рүүгээ энэ хаягийг бичнэ үү: <span style="color:#9ca3af;">mommyoffice.com/mn/access</span></p>
 
       <!-- One-click info box -->
       <div style="background:rgba(0,181,173,0.06);border:1px solid rgba(0,181,173,0.18);border-radius:12px;padding:20px;margin-bottom:24px;">

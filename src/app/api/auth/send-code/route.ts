@@ -91,6 +91,7 @@ function buildEmailHtml(code: string): string {
                 <!-- Security note -->
                 <div style="text-align:center;">
                   <p style="font-size:12px;color:#4b5563;margin:0;line-height:1.6;">
+                    Нэвтрэх хуудас: <span style="color:#9ca3af;">mommyoffice.com/mn/access</span><br />
                     Энэ кодыг хэн нэгэнтэй хуваалцах хэрэггүй.<br />
                     Та энэ и-мэйлийг хүсээгүй бол үл тоомсорлоно уу.
                   </p>

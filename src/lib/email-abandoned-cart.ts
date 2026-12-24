@@ -69,7 +69,11 @@ function ctaButton(text: string, url: string): string {
        style="display:inline-block;background:linear-gradient(90deg,#00B5AD,#06d6cd);color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;padding:16px 40px;border-radius:12px;letter-spacing:0.2px;">
       ${text}
     </a>
-  </div>`;
+  </div>
+  <p style="text-align:center;margin:0 0 20px;font-size:12px;color:#6b7280;line-height:1.6;">
+    Товч ажиллахгүй бол хөтөч рүүгээ энэ хаягийг хуулна уу:<br />
+    <span style="color:#9ca3af;word-break:break-all;">${url.replace(/^https?:\/\//, '')}</span>
+  </p>`;
 }
 
 // ── 1 HOUR reminder ───────────────────────────────────────────────────────────

@@ -85,6 +85,9 @@ export async function POST(req: NextRequest) {
                   Хичээл эхлүүлэх →
                 </a>
               </div>
+              <p style="color:#6b7280;font-size:12px;text-align:center;margin:0 0 12px;line-height:1.6">
+                Товч ажиллахгүй бол хөтөч рүүгээ энэ хаягийг бичнэ үү: <span style="color:#374151">mommyoffice.com/mn/access</span>
+              </p>
               <p style="color:#9ca3af;font-size:13px;text-align:center">
                 Энэ холбоос 30 хоног хүчинтэй. Хуваалцахгүй байна уу.
               </p>
