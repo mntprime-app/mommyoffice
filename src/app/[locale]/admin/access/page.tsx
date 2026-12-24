@@ -17,6 +17,7 @@ type Grant = {
   courseId: string;
   courseName: string;
   expiresAt: string | null;
+  createdAt: string | null;
   isLifetime: boolean;
   isExpired: boolean;
 };
@@ -43,16 +44,32 @@ export default function AdminAccessPage() {
   const [revokeTarget, setRevokeTarget] = useState<string | null>(null); // id being confirmed
   const [revoking, setRevoking] = useState<string | null>(null); // id being deleted
 
-  const reload = useCallback(async () => {
-    const [c, g] = await Promise.all([getAdminCourses(), listAccessGrants()]);
-    setCourses(c);
-    setGrants(g);
-    if (c.length > 0 && !courseId) setCourseId(String(c[0].id));
+  // S66: search box (server-side email search) — newest grants come first
+  const [search, setSearch] = useState('');
+
+  const loadGrants = useCallback(async (term: string) => {
+    try {
+      const g = await listAccessGrants(term);
+      setGrants(g);
+    } catch {
+      setGrants([]);
+    }
     setLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  // Courses load once
+  useEffect(() => {
+    getAdminCourses().then((c) => {
+      setCourses(c);
+      if (c.length > 0) setCourseId((cur) => cur || String(c[0].id));
+    });
+  }, []);
+
+  // Grants (re)load whenever the search text changes (debounced)
+  useEffect(() => {
+    const t = setTimeout(() => { loadGrants(search); }, search ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [search, loadGrants]);
 
   // ── grant submit ─────────────────────────────────────────────────────────────
   async function handleGrant(e: React.FormEvent) {
@@ -71,8 +88,10 @@ export default function AdminAccessPage() {
     } else {
       const verb = result.updated ? 'шинэчлэгдлээ' : 'нэмэгдлээ';
       setFormMsg({ type: 'ok', text: `✅ Эрх амжилттай ${verb}. ${sendEmail ? 'И-мэйл илгээгдлээ.' : ''}` });
+      const granted = email.trim().toLowerCase();
       setEmail('');
-      await reload();
+      setSearch(granted);          // show the just-granted row right away
+      await loadGrants(granted);
     }
     setSubmitting(false);
   }
@@ -85,7 +104,7 @@ export default function AdminAccessPage() {
     if (result.error) {
       alert(`Алдаа: ${result.error}`);
     } else {
-      await reload(); // all duplicate rows for this email+course are gone server-side
+      await loadGrants(search); // all duplicate rows for this email+course are gone server-side
     }
     setRevoking(null);
   }
@@ -103,6 +122,11 @@ export default function AdminAccessPage() {
 
   function fmtDate(iso: string | null) {
     if (!iso) return '∞';
+    return new Date(iso).toLocaleDateString('mn-MN');
+  }
+
+  function fmtCreated(iso: string | null) {
+    if (!iso) return '—';
     return new Date(iso).toLocaleDateString('mn-MN');
   }
 
@@ -261,12 +285,34 @@ export default function AdminAccessPage() {
         <div style={{
           padding: '1rem 1.25rem', borderBottom: '1px solid #2a2a2a',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          gap: '12px', flexWrap: 'wrap',
         }}>
           <span style={{ fontWeight: 700, fontSize: '14px', color: '#fff' }}>
             Нийт эрхүүд
           </span>
-          <span style={{ fontSize: '12px', color: '#6b7280' }}>
-            {loading ? '...' : `${grants.length} бичлэг`}
+          {/* S66: search by email (covers all rows) */}
+          <div style={{ flex: 1, minWidth: '220px', maxWidth: '420px', position: 'relative' }}>
+            <input
+              type="search"
+              placeholder="🔍 И-мэйлээр хайх…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="И-мэйлээр хайх"
+              style={{ ...inputStyle, padding: '8px 34px 8px 12px', fontSize: '13px' }}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Хайлт цэвэрлэх"
+                style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: '#9ca3af', fontSize: '16px', cursor: 'pointer', padding: '2px 6px' }}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+          <span style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+            {loading ? '...' : `${grants.length} бичлэг${!search && grants.length >= 300 ? ' (сүүлийн 300 — хайлтаар бусдыг олно)' : ''}`}
           </span>
         </div>
 
@@ -276,14 +322,16 @@ export default function AdminAccessPage() {
           </div>
         ) : grants.length === 0 ? (
           <div style={{ padding: '2.5rem', textAlign: 'center', color: '#4b5563', fontSize: '14px' }}>
-            Одоохондоо эрхийн бичлэг байхгүй байна.
+            {search
+              ? <>«{search}» и-мэйлээр эрх олдсонгүй. И-мэйлийг дахин шалгана уу, эсвэл дээрх маягтаар эрх олгоно уу.</>
+              : 'Одоохондоо эрхийн бичлэг байхгүй байна.'}
           </div>
         ) : (
           <>
             {/* Table header */}
             <div style={{
               display: 'grid',
-              gridTemplateColumns: '2fr 2fr 1.2fr 1fr 88px',
+              gridTemplateColumns: '2fr 2fr 1.1fr 0.9fr 0.9fr 88px',
               gap: '0.5rem',
               padding: '0.6rem 1.25rem',
               background: '#141414',
@@ -297,6 +345,7 @@ export default function AdminAccessPage() {
               <span>И-мэйл</span>
               <span>Сургалт</span>
               <span>Статус</span>
+              <span>Нэмсэн</span>
               <span>Дуусах</span>
               <span></span>
             </div>
@@ -311,7 +360,7 @@ export default function AdminAccessPage() {
                   key={g.id}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '2fr 2fr 1.2fr 1fr 88px',
+                    gridTemplateColumns: '2fr 2fr 1.1fr 0.9fr 0.9fr 88px',
                     gap: '0.5rem',
                     alignItems: 'center',
                     padding: '0.875rem 1.25rem',
@@ -340,6 +389,9 @@ export default function AdminAccessPage() {
                     whiteSpace: 'nowrap',
                   }}>
                     {badge.label}
+                  </span>
+                  <span style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap' }}>
+                    {fmtCreated(g.createdAt)}
                   </span>
                   <span style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap' }}>
                     {fmtDate(g.expiresAt)}

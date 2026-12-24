@@ -490,13 +490,27 @@ export async function getAdminCourses() {
   return (data || []) as { id: number; title_mn: string; slug: string }[];
 }
 
-export async function listAccessGrants() {
+export async function listAccessGrants(search?: string) {
+  // S66: this lists every customer's email — it must be admin-only (was missing the guard).
+  await assertAdmin();
   const supabase = await createAdminClient();
-  const { data: tokens } = await supabase
-    .from('mo_access_tokens')
-    .select('id, email, course_id, expires_at')
-    .order('id', { ascending: false })
-    .limit(300);
+
+  // S66: optional email search (server-side, so it covers ALL rows, not just the newest 300)
+  const term = (search || '').toLowerCase().replace(/[%,()\\]/g, '').trim();
+  type TokenRow = { id: string | number; email: string; course_id: string | number; expires_at: string | null; created_at?: string | null };
+
+  // S66: sort newest first. `id` is a random UUID, so ordering by it looked random.
+  // created_at is in the schema file, but prod may differ — fall back to the old query if it errors.
+  let q1 = supabase.from('mo_access_tokens').select('id, email, course_id, expires_at, created_at');
+  if (term) q1 = q1.ilike('email', `%${term}%`);
+  const first = await q1.order('created_at', { ascending: false, nullsFirst: false }).limit(300);
+  let tokens = first.data as TokenRow[] | null;
+  if (first.error) {
+    let q2 = supabase.from('mo_access_tokens').select('id, email, course_id, expires_at');
+    if (term) q2 = q2.ilike('email', `%${term}%`);
+    const second = await q2.order('id', { ascending: false }).limit(300);
+    tokens = second.data as TokenRow[] | null;
+  }
   if (!tokens || tokens.length === 0) return [];
 
   const courseIds = [...new Set(tokens.map((r) => r.course_id))];
@@ -515,6 +529,7 @@ export async function listAccessGrants() {
     courseId: String(row.course_id),
     courseName: courseMap[String(row.course_id)] || 'Тодорхойгүй',
     expiresAt: row.expires_at as string | null,
+    createdAt: (row.created_at ?? null) as string | null,
     isLifetime: !row.expires_at,
     isExpired: row.expires_at ? new Date(row.expires_at) < now : false,
   }));
