@@ -2,8 +2,9 @@
  * /[locale]/checkout/resume?order_id=xxx
  *
  * Abandoned-cart resume page — linked from reminder emails.
- * Server creates a fresh QPay invoice (reusing the same order_id so the
- * callback URL stays valid), updates mo_orders, then renders the QR
+ * Server first checks every earlier invoice of the order; if one is already paid it does NOT
+ * create a new one. Otherwise it creates a fresh QPay invoice (same order_id so the callback
+ * URL stays valid), keeps all invoices in mo_order_invoices, updates mo_orders, then renders the QR
  * directly via ResumeCheckoutView (no re-entry of buyer details).
  *
  * Safety checks:
@@ -49,7 +50,7 @@ export default async function ResumeCheckoutPage({ params, searchParams }: Resum
   // ── Fetch order ────────────────────────────────────────────────────────────
   const { data: order } = await supabase
     .from('mo_orders')
-    .select('id, status, course_id, buyer_name, buyer_email, buyer_phone, amount')
+    .select('id, status, course_id, buyer_name, buyer_email, buyer_phone, amount, qpay_invoice_id')
     .eq('id', order_id)
     .single();
 
@@ -72,56 +73,90 @@ export default async function ResumeCheckoutPage({ params, searchParams }: Resum
 
   if (!course) notFound();
 
-  // ── Create fresh QPay invoice ──────────────────────────────────────────────
+  // ── Invoice safety (S66): NEVER overwrite an invoice the buyer may already have paid ──
+  // Collect every invoice ever created for this order (stored one + history), seeding the
+  // history with the currently stored invoice so it is never lost.
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://mommyoffice.com';
   let qrImage = '';
   let deepLinks: { name: string; logo: string; link: string }[] = [];
+  let paymentDetected = false;
 
   try {
+    const known = new Set<string>();
+    if (order.qpay_invoice_id) {
+      const cur = String(order.qpay_invoice_id);
+      known.add(cur);
+      // history MUST be writable; if not, we refuse to create/overwrite anything below
+      const { error: seedErr } = await supabase
+        .from('mo_order_invoices')
+        .upsert({ order_id: order.id, qpay_invoice_id: cur }, { onConflict: 'order_id,qpay_invoice_id', ignoreDuplicates: true });
+      if (seedErr) throw new Error(`mo_order_invoices unavailable: ${seedErr.message}`);
+    }
+    const { data: hist, error: histErr } = await supabase
+      .from('mo_order_invoices')
+      .select('qpay_invoice_id')
+      .eq('order_id', order.id);
+    if (histErr) throw new Error(`mo_order_invoices unavailable: ${histErr.message}`);
+    for (const h of hist ?? []) known.add(String((h as { qpay_invoice_id: string }).qpay_invoice_id));
+
     const token = await getQPayToken();
-    const invoiceRes = await fetch('https://merchant.qpay.mn/v2/invoice', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        invoice_code: process.env.QPAY_INVOICE_CODE!,
-        sender_invoice_no: order.id,           // reuse same order ID
-        invoice_receiver_code: 'terminal',
-        invoice_description: course.title_mn,
-        amount: order.amount,
-        callback_url: `${siteUrl}/api/qpay/callback?order_id=${order.id}`,
-      }),
-      cache: 'no-store',
-    });
 
-    if (invoiceRes.ok) {
-      const invoice = await invoiceRes.json() as {
-        invoice_id: string;
-        qr_text: string;
-        qr_image: string;
-        urls: { name: string; description: string; logo: string; link: string }[];
-      };
+    // 1) Is ANY earlier invoice already paid? Then do not create a new one —
+    //    let /api/qpay/check (atomic claim) grant access.
+    for (const invId of known) {
+      const r = await fetch('https://merchant.qpay.mn/v2/payment/check', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ object_type: 'INVOICE', object_id: invId, offset: { page_number: 1, page_limit: 100 } }),
+        cache: 'no-store',
+      });
+      if (!r.ok) continue;
+      const d = await r.json() as { count: number; paid_amount: number };
+      if (d.count > 0 && d.paid_amount >= order.amount) { paymentDetected = true; break; }
+    }
 
-      // Update the existing mo_orders row with fresh invoice details
-      await supabase
-        .from('mo_orders')
-        .update({
-          qpay_invoice_id: invoice.invoice_id,
-          qpay_qr_text: invoice.qr_text,
-        })
-        .eq('id', order.id);
+    // 2) Not paid yet → create a fresh invoice (same order id), KEEP the old ones.
+    if (!paymentDetected) {
+      const invoiceRes = await fetch('https://merchant.qpay.mn/v2/invoice', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invoice_code: process.env.QPAY_INVOICE_CODE!,
+          sender_invoice_no: order.id,           // reuse same order ID
+          invoice_receiver_code: 'terminal',
+          invoice_description: course.title_mn,
+          amount: order.amount,
+          callback_url: `${siteUrl}/api/qpay/callback?order_id=${order.id}`,
+        }),
+        cache: 'no-store',
+      });
 
-      qrImage = invoice.qr_image;
-      deepLinks = (invoice.urls || []).map(u => ({
-        name: u.name,
-        logo: u.logo,
-        link: u.link,
-      }));
+      if (invoiceRes.ok) {
+        const invoice = await invoiceRes.json() as {
+          invoice_id: string;
+          qr_text: string;
+          qr_image: string;
+          urls: { name: string; description: string; logo: string; link: string }[];
+        };
+
+        // Record the new invoice FIRST. If this fails we do not touch mo_orders and show no QR
+        // (a payment on an unrecorded invoice would be invisible).
+        const { error: insErr } = await supabase
+          .from('mo_order_invoices')
+          .insert({ order_id: order.id, qpay_invoice_id: invoice.invoice_id });
+        if (insErr) throw new Error(`could not record invoice: ${insErr.message}`);
+
+        await supabase
+          .from('mo_orders')
+          .update({ qpay_invoice_id: invoice.invoice_id, qpay_qr_text: invoice.qr_text })
+          .eq('id', order.id);
+
+        qrImage = invoice.qr_image;
+        deepLinks = (invoice.urls || []).map(u => ({ name: u.name, logo: u.logo, link: u.link }));
+      }
     }
   } catch (err) {
-    console.error('[checkout/resume] QPay invoice creation failed:', err);
+    console.error('[checkout/resume] invoice flow failed:', err);
     // Fall through — ResumeCheckoutView handles the empty qrImage case gracefully
   }
 
@@ -137,6 +172,7 @@ export default async function ResumeCheckoutPage({ params, searchParams }: Resum
         buyerEmail={order.buyer_email}
         qrImage={qrImage}
         deepLinks={deepLinks}
+        paymentDetected={paymentDetected}
       />
     </div>
   );

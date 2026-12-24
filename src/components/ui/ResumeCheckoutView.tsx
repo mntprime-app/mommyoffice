@@ -22,6 +22,8 @@ interface ResumeCheckoutViewProps {
   buyerEmail: string;
   qrImage: string;      // base64 PNG from QPay; empty string = creation failed
   deepLinks: DeepLink[];
+  /** server found an earlier invoice already paid → just verify & grant, no QR */
+  paymentDetected?: boolean;
 }
 
 export function ResumeCheckoutView({
@@ -33,35 +35,52 @@ export function ResumeCheckoutView({
   buyerEmail,
   qrImage,
   deepLinks,
+  paymentDetected = false,
 }: ResumeCheckoutViewProps) {
   const [paid, setPaid] = useState(false);
   const [accessUrl, setAccessUrl] = useState('');
   const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Mask email: ab***@gmail.com
   const maskedEmail = buyerEmail.replace(/(.{2}).+(@.+)/, '$1***$2');
 
-  // Poll QPay every 3s
+  // Check payment now (guarded by a ref so overlapping requests never stack)
+  async function checkNow() {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    try {
+      const res = await fetch(`/api/qpay/check?orderId=${orderId}`);
+      const data = await res.json() as { ok: boolean; paid: boolean; accessUrl?: string };
+      if (data.ok && data.paid && data.accessUrl) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setAccessUrl(data.accessUrl);
+        setPaid(true);
+      }
+    } catch { /* keep polling */ }
+    finally { checkingRef.current = false; setChecking(false); }
+  }
+
+  // Poll every 3s; also check immediately when the tab/app comes back (after paying in a bank app)
   useEffect(() => {
-    if (qrImage && !paid) {
-      pollRef.current = setInterval(async () => {
-        if (checking) return;
-        setChecking(true);
-        try {
-          const res = await fetch(`/api/qpay/check?orderId=${orderId}`);
-          const data = await res.json() as { ok: boolean; paid: boolean; accessUrl?: string };
-          if (data.ok && data.paid && data.accessUrl) {
-            clearInterval(pollRef.current!);
-            setAccessUrl(data.accessUrl);
-            setPaid(true);
-          }
-        } catch { /* keep polling */ }
-        finally { setChecking(false); }
-      }, 3000);
+    if ((qrImage || paymentDetected) && !paid) {
+      checkNow();
+      pollRef.current = setInterval(checkNow, 3000);
+      const onVisible = () => { if (document.visibilityState === 'visible') checkNow(); };
+      document.addEventListener('visibilitychange', onVisible);
+      window.addEventListener('focus', onVisible);
+      window.addEventListener('pageshow', onVisible);
+      return () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+        document.removeEventListener('visibilitychange', onVisible);
+        window.removeEventListener('focus', onVisible);
+        window.removeEventListener('pageshow', onVisible);
+      };
     }
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [qrImage, orderId, paid]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [qrImage, paymentDetected, orderId, paid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Success screen ─────────────────────────────────────────────────────────
   if (paid) {
@@ -90,6 +109,23 @@ export function ResumeCheckoutView({
           >
             Хичээлдээ нэвтрэх →
           </a>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Earlier invoice already paid: verifying, no QR ─────────────────────────
+  if (paymentDetected && !qrImage) {
+    return (
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh', padding:'24px' }}>
+        <div style={{ maxWidth:'480px', width:'100%', textAlign:'center' }}>
+          <div style={{ fontSize:'48px', marginBottom:'16px' }}>✅</div>
+          <h1 style={{ color:'#ffffff', fontSize:'20px', fontWeight:700, margin:'0 0 12px' }}>
+            Төлбөр хийгдсэн байна
+          </h1>
+          <p style={{ color:'#9ca3af', fontSize:'14px', margin:0, lineHeight:1.7 }}>
+            Таны төлбөрийг баталгаажуулж, хичээлийн эрхийг нээж байна. Түр хүлээнэ үү…
+          </p>
         </div>
       </div>
     );

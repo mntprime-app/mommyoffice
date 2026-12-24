@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint:hooks": "eslint -c eslint.config.mjs \"src/**/*.{ts,tsx}\"",
-    "test:checkout": "node scripts/test-checkout.mjs"
+    "test:checkout": "node scripts/test-checkout.mjs && node scripts/test-checkout.mjs src/components/ui/ResumeCheckoutView.tsx tests/checkout/harness-resume.jsx"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

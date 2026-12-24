@@ -10,7 +10,8 @@ import { join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 const root = process.cwd();
-const harness = readFileSync(join(root, 'tests/checkout/harness.jsx'), 'utf8');
+const harnessFile = process.argv[3] || 'tests/checkout/harness.jsx';
+const harness = readFileSync(join(root, harnessFile), 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'mo-checkout-test-'));
 const entry = join(tmp, 'entry.jsx');
 const target = (process.argv[2] || 'src/components/ui/CheckoutView.tsx').replace(/\\/g, '/');
@@ -37,6 +38,6 @@ for (const [k, v] of Object.entries({ window: dom.window, document: dom.window.d
 const mod = createRequire(import.meta.url)(out);
 const r = await mod.run();
 console.log(JSON.stringify(r));
-const ok = r.reachedQR && r.showsSuccess && !r.thrown && r.hookErrors.length === 0;
-console.log(ok ? 'PASS: form -> qr -> success' : 'FAIL: checkout flow crashed or did not reach success');
+const ok = typeof r.ok === 'boolean' ? r.ok : (r.reachedQR && r.showsSuccess && !r.thrown && r.hookErrors.length === 0);
+console.log(ok ? `PASS: ${harnessFile}` : `FAIL: ${harnessFile} crashed or did not reach success`);
 process.exit(ok ? 0 : 1);

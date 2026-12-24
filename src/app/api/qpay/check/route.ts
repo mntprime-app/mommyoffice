@@ -157,26 +157,45 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Ask QPay
+    // Ask QPay — for EVERY invoice ever created for this order (the stored one plus any
+    // earlier ones kept in mo_order_invoices by the resume page). A payment on any of them counts.
+    const invoiceIds: string[] = [];
+    if (order.qpay_invoice_id) invoiceIds.push(String(order.qpay_invoice_id));
+    try {
+      const { data: hist } = await supabase
+        .from('mo_order_invoices')
+        .select('qpay_invoice_id')
+        .eq('order_id', orderId);
+      for (const h of hist ?? []) {
+        const id = String((h as { qpay_invoice_id: string }).qpay_invoice_id);
+        if (id && !invoiceIds.includes(id)) invoiceIds.push(id);
+      }
+    } catch { /* table not created yet — fall back to the stored invoice only */ }
+
     const token = await getQPayToken();
-    const checkRes = await fetch('https://merchant.qpay.mn/v2/payment/check', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        object_type: 'INVOICE',
-        object_id: order.qpay_invoice_id,
-        offset: { page_number: 1, page_limit: 100 },
-      }),
-    });
-
-    if (!checkRes.ok) {
-      return NextResponse.json({ ok: true, paid: false });
+    let checkData: { count: number; paid_amount: number } = { count: 0, paid_amount: 0 };
+    let paidInvoiceId: string = String(order.qpay_invoice_id);
+    for (const invId of invoiceIds) {
+      const checkRes = await fetch('https://merchant.qpay.mn/v2/payment/check', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          object_type: 'INVOICE',
+          object_id: invId,
+          offset: { page_number: 1, page_limit: 100 },
+        }),
+      });
+      if (!checkRes.ok) continue;
+      const d = await checkRes.json() as { count: number; paid_amount: number };
+      if (d.count > 0 && d.paid_amount >= order.amount) {
+        checkData = d;
+        paidInvoiceId = invId;
+        break;
+      }
     }
-
-    const checkData = await checkRes.json() as { count: number; paid_amount: number };
 
     if (checkData.count > 0 && checkData.paid_amount >= order.amount) {
       const accessToken = randomUUID();
@@ -247,7 +266,7 @@ export async function GET(req: NextRequest) {
       const { data: siblings } = await supabase
         .from('mo_orders')
         .select('id, course_id, buyer_email, user_id')
-        .eq('qpay_invoice_id', String(order.qpay_invoice_id))
+        .eq('qpay_invoice_id', paidInvoiceId)
         .neq('id', orderId)
         .eq('status', 'pending');
 
