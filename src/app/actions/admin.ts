@@ -594,7 +594,6 @@ export async function grantCourseAccess(formData: {
         .eq('id', courseId)
         .maybeSingle();
       const courseTitle = courseRow?.title_mn || 'сургалт';
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mommyoffice.com';
 
       const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
@@ -621,13 +620,14 @@ export async function grantCourseAccess(formData: {
                   ? `<p style="margin:0 0 24px;color:#d1d5db;line-height:1.6">Эрх дуусах огноо: <strong style="color:#f59e0b">${new Date(expiresAt).toLocaleDateString('mn-MN')}</strong></p>`
                   : `<p style="margin:0 0 24px;color:#d1d5db;line-height:1.6">Эрхийн хугацаа: <strong style="color:#10b981">Насан туршийн</strong></p>`
                 }
-                <a href="${siteUrl}/mn/access?email=${encodeURIComponent(email)}"
-                   style="display:inline-block;background:#00B5AD;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">
-                  Сургалт үзэх →
-                </a>
-                <p style="margin:16px 0 0;font-size:14px;color:#d1d5db;line-height:1.6">
-                  Эсвэл энэ хаяг руу орно уу: <strong style="color:#ffffff">mommyoffice.com/mn/access</strong>
-                </p>
+                <div style="background:#161616;border:1px solid #00B5AD;border-radius:10px;padding:20px 22px">
+                  <p style="margin:0 0 10px;font-size:14px;color:#d1d5db;line-height:1.6">
+                    Сургалтдаа нэвтрэхийн тулд доорх хаяг руу орж, и-мэйл хаягаараа нэвтэрнэ үү:
+                  </p>
+                  <p style="margin:0;font-size:20px;font-weight:800;color:#00B5AD;letter-spacing:0.2px">
+                    mommyoffice.com/mn/access
+                  </p>
+                </div>
               </div>
             </div>
           `,
