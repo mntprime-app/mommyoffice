@@ -23,22 +23,22 @@ export function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number
-): { limited: boolean; remaining: number } {
+): { limited: boolean; remaining: number; retryAfter: number } {
   const now = Date.now();
   const entry = store.get(key);
 
   if (!entry || now > entry.resetAt) {
     // New window
     store.set(key, { count: 1, resetAt: now + windowMs });
-    return { limited: false, remaining: limit - 1 };
+    return { limited: false, remaining: limit - 1, retryAfter: 0 };
   }
 
   if (entry.count >= limit) {
-    return { limited: true, remaining: 0 };
+    return { limited: true, remaining: 0, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
   }
 
   entry.count++;
-  return { limited: false, remaining: limit - entry.count };
+  return { limited: false, remaining: limit - entry.count, retryAfter: 0 };
 }
 
 /** Get the client IP from a Next.js request (works on Vercel). */

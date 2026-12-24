@@ -119,11 +119,15 @@ function buildEmailHtml(code: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  // IP-based rate limit: max 5 send attempts per IP per 15 minutes (prevents email bombing)
+  // IP-based rate limit: 30 per IP per 15 minutes. Deliberately generous: many mobile
+  // users share one carrier IP (CGNAT). Email-bombing is stopped by the per-email DB limit below.
   const ip = getClientIp(req as unknown as Request);
-  const { limited: ipLimited } = checkRateLimit(`send:${ip}`, 5, 15 * 60 * 1000);
-  if (ipLimited) {
-    return NextResponse.json({ error: 'rate_limit' }, { status: 429 });
+  const ipRl = checkRateLimit(`send:${ip}`, 30, 15 * 60 * 1000);
+  if (ipRl.limited) {
+    return NextResponse.json(
+      { error: 'rate_limit_ip', retry_after: ipRl.retryAfter },
+      { status: 429 }
+    );
   }
 
   try {
@@ -136,15 +140,22 @@ export async function POST(req: NextRequest) {
 
     // Per-email rate limit: max 3 active codes per email in the last 5 minutes
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const { count } = await supabaseAdmin
+    const { data: recent } = await supabaseAdmin
       .from('mo_auth_codes')
-      .select('id', { count: 'exact', head: true })
+      .select('created_at')
       .eq('email', normalizedEmail)
       .is('used_at', null)
-      .gt('created_at', fiveMinAgo);
+      .gt('created_at', fiveMinAgo)
+      .order('created_at', { ascending: true });
 
-    if ((count ?? 0) >= 3) {
-      return NextResponse.json({ error: 'rate_limit' }, { status: 429 });
+    if ((recent?.length ?? 0) >= 3) {
+      // Oldest counted code leaves the 5-minute window at created_at + 5 min
+      const oldest = new Date(recent![0].created_at as string).getTime();
+      const retryAfter = Math.max(5, Math.ceil((oldest + 5 * 60 * 1000 - Date.now()) / 1000));
+      return NextResponse.json(
+        { error: 'rate_limit_email', retry_after: retryAfter },
+        { status: 429 }
+      );
     }
 
     // Generate cryptographically safe 6-digit code

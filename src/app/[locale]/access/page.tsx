@@ -15,6 +15,31 @@ type Course = { courseId: string; courseSlug: string; courseTitleMn: string };
 
 const RESEND_WAIT = 60;
 
+function waitText(secs: number): string {
+  if (secs >= 90) return `${Math.ceil(secs / 60)} минут`;
+  return `${Math.max(1, Math.ceil(secs))} секунд`;
+}
+
+/** Map a failed /api/auth/send-code response to a clear Mongolian message. */
+async function sendCodeErrorText(res: Response): Promise<string> {
+  let body: { error?: string; retry_after?: number } = {};
+  try { body = await res.json(); } catch { /* non-JSON */ }
+  const wait = typeof body.retry_after === 'number' ? waitText(body.retry_after) : null;
+  if (res.status === 429) {
+    if (body.error === 'rate_limit_email') {
+      return `Энэ и-мэйл рүү саяхан код илгээсэн байна. Ирсэн кодоо (Spam хавтсаа ч шалгаарай) ашиглана уу эсвэл ${wait ?? '5 минут'}-ын дараа дахин оролдоно уу.`;
+    }
+    if (body.error === 'rate_limit_ip') {
+      return `Таны сүлжээнээс хэт олон хүсэлт ирлээ (нийтийн WiFi/мобайл сүлжээ дээр тохиолдоно). ${wait ?? '15 минут'}-ын дараа дахин оролдоно уу.`;
+    }
+    return 'Хэт олон оролдлого. Түр хүлээгээд дахин оролдоно уу.';
+  }
+  if (body.error === 'email_send_failed') {
+    return 'И-мэйл илгээж чадсангүй. Хаягаа шалгаад дахин оролдоно уу, эсвэл Messenger-ээр холбогдоно уу.';
+  }
+  return 'И-мэйл илгээхэд алдаа гарлаа. Дахин оролдоно уу.';
+}
+
 function AccessIndexInner() {
   const router       = useRouter();
   const params       = useParams();
@@ -72,13 +97,8 @@ function AccessIndexInner() {
         body:    JSON.stringify({ email: trimmed }),
       });
 
-      if (res.status === 429) {
-        setFieldError('Хэт олон оролдлого. 5 минут хүлээгээд дахин оролдоно уу.');
-        setSubmitting(false);
-        return;
-      }
       if (!res.ok) {
-        setFieldError('И-мэйл илгээхэд алдаа гарлаа. Дахин оролдоно уу.');
+        setFieldError(await sendCodeErrorText(res));
         setSubmitting(false);
         return;
       }
@@ -149,12 +169,21 @@ function AccessIndexInner() {
     setSubmitting(true);
     setFieldError('');
     try {
-      await fetch('/api/auth/send-code', {
+      const res = await fetch('/api/auth/send-code', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ email: email.trim().toLowerCase() }),
       });
-    } catch { /* silent */ }
+      if (!res.ok) {
+        setFieldError(await sendCodeErrorText(res));
+        setSubmitting(false);
+        return; // do not restart the countdown or clear the OTP box on failure
+      }
+    } catch {
+      setFieldError('Сүлжээний алдаа. Дахин оролдоно уу.');
+      setSubmitting(false);
+      return;
+    }
     setSubmitting(false);
     setResendSecs(RESEND_WAIT);
     setOtp('');
